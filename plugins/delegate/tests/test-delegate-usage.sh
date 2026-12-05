@@ -64,21 +64,21 @@ repo="$work/repo"
 tmp="$repo/.claude/tmp"
 mkdir -p "$tmp"
 
-# --- cursor fixtures ---------------------------------------------------------
-cat >"$tmp/exec-run-cursor-1.ndjson" <<'EOF'
+# --- grok fixtures ---------------------------------------------------------
+cat >"$tmp/exec-run-grok-1.ndjson" <<'EOF'
 {"type":"system","subtype":"init","session_id":"sess-1"}
 {"type":"assistant","message":{"content":[{"type":"text","text":"ok"}]}}
 {"type":"result","subtype":"success","is_error":false,"usage":{"inputTokens":100,"outputTokens":50,"cacheReadTokens":200,"cacheWriteTokens":10,"reasoningTokens":20}}
 EOF
-cat >"$tmp/exec-run-cursor-2.ndjson" <<'EOF'
+cat >"$tmp/exec-run-grok-2.ndjson" <<'EOF'
 {"type":"system","subtype":"init","session_id":"sess-2"}
 {"type":"result","subtype":"success","is_error":false,"usage":{"inputTokens":300,"outputTokens":70,"cacheReadTokens":100,"cacheWriteTokens":0,"reasoningTokens":5}}
 EOF
-cat >"$tmp/exec-run-cursor-3.ndjson" <<'EOF'
+cat >"$tmp/exec-run-grok-3.ndjson" <<'EOF'
 {"type":"system","subtype":"init","session_id":"sess-3"}
 {"type":"result","subtype":"success","is_error":false,"usage":{"inputTokens":"many","outputTokens":50,"cacheReadTokens":200,"cacheWriteTokens":0,"reasoningTokens":0}}
 EOF
-cat >"$tmp/exec-run-cursor-4.ndjson" <<'EOF'
+cat >"$tmp/exec-run-grok-4.ndjson" <<'EOF'
 {"type":"system","subtype":"init","session_id":"sess-4"}
 this is not json
 EOF
@@ -104,24 +104,24 @@ cat >"$tmp/exec-run-devin-3.json" <<'EOF'
 {"session_id":"devin-3","steps":[]}
 EOF
 
-# --- cursor ---------------------------------------------------------------------
-run_cmd bash "$SCRIPT" cursor "$repo" 1
-assert_usage "cursor single launch" 100 200 50
+# --- grok ---------------------------------------------------------------------
+run_cmd bash "$SCRIPT" grok "$repo" 1
+assert_usage "grok single launch" 100 200 50
 
-run_cmd bash "$SCRIPT" cursor "$repo" 1 2
-assert_usage "cursor sum of two launches" 400 300 120
+run_cmd bash "$SCRIPT" grok "$repo" 1 2
+assert_usage "grok sum of two launches" 400 300 120
 
-run_cmd bash "$SCRIPT" cursor "$repo" 9
-assert_usage "cursor missing file → all null" null null null
+run_cmd bash "$SCRIPT" grok "$repo" 9
+assert_usage "grok missing file → all null" null null null
 
-run_cmd bash "$SCRIPT" cursor "$repo" 1 9
-assert_usage "cursor one missing → all null" null null null
+run_cmd bash "$SCRIPT" grok "$repo" 1 9
+assert_usage "grok one missing → all null" null null null
 
-run_cmd bash "$SCRIPT" cursor "$repo" 3
-assert_usage "cursor non-integer field → that field null" null 200 50
+run_cmd bash "$SCRIPT" grok "$repo" 3
+assert_usage "grok non-integer field → that field null" null 200 50
 
-run_cmd bash "$SCRIPT" cursor "$repo" 4
-assert_usage "cursor malformed last line → all null" null null null
+run_cmd bash "$SCRIPT" grok "$repo" 4
+assert_usage "grok malformed last line → all null" null null null
 
 # --- agy -------------------------------------------------------------------------
 run_cmd bash "$SCRIPT" agy "$repo" 1
@@ -150,16 +150,16 @@ assert_usage "devin one missing metrics → all null" null null null
 run_cmd bash "$SCRIPT" bogus "$repo" 1
 assert_rc "bad backend rc 2" 2
 
-run_cmd bash "$SCRIPT" cursor "relative/repo" 1
+run_cmd bash "$SCRIPT" grok "relative/repo" 1
 assert_rc "relative root rc 2" 2
 
-run_cmd bash "$SCRIPT" cursor "$work/no-such-dir" 1
+run_cmd bash "$SCRIPT" grok "$work/no-such-dir" 1
 assert_rc "missing root rc 2" 2
 
-run_cmd bash "$SCRIPT" cursor "$repo" abc
+run_cmd bash "$SCRIPT" grok "$repo" abc
 assert_rc "non-numeric n rc 2" 2
 
-run_cmd bash "$SCRIPT" cursor "$repo"
+run_cmd bash "$SCRIPT" grok "$repo"
 assert_rc "no launch numbers rc 2" 2
 
 echo "failures: $fails"

@@ -11,7 +11,7 @@ const PANE = {
   component: 'Pane',
   requestId: 'exec-observe',
   props: {
-    title: 'Cursor run',
+    title: 'Grok run',
     isFocused: false,
     bodyColumns: 80,
     placement: 'dock',
@@ -20,10 +20,10 @@ const PANE = {
   },
 } as const
 
-const fold = (lines: string[], backend: Backend = 'cursor', n = 2): Run =>
+const fold = (lines: string[], backend: Backend = 'grok', n = 2): Run =>
   lines.reduce(reduceLine, { ...emptyRun(n, backend), startedAt: 0, lastGrowthAt: 0 })
 
-const BIG = fold(generate({ events: 5000, seed: 1 }), 'cursor', 2)
+const BIG = fold(generate({ events: 5000, seed: 1 }), 'grok', 2)
 const BIG_AGY = fold(generateLines({ backend: 'agy', events: 5000, seed: 1 }), 'agy', 3)
 
 const isTimeline = (text: string | undefined): boolean =>
@@ -39,7 +39,7 @@ const seedRun = (on: (event: string, handler: (...args: any[]) => unknown) => vo
   })
 }
 
-test('the pane draws header and counters on every surface for cursor and agy', async ($, on) => {
+test('the pane draws header and counters on every surface for grok and agy', async ($, on) => {
   let activeRun: Run = BIG
   on('state.get', async (_$, e, next) => {
     if (e.key === 'run') {
@@ -56,7 +56,7 @@ test('the pane draws header and counters on every surface for cursor and agy', a
     expect((await cursorUi.find({ type: 'Text', text: /RUNNING|PASSED|FAILED|STALLED/ }))?.text).toMatch(
       /PASSED|RUNNING/,
     )
-    expect((await cursorUi.find({ type: 'Text', text: /Cursor #2/ }))?.text).toContain('Cursor #2')
+    expect((await cursorUi.find({ type: 'Text', text: /Grok #2/ }))?.text).toContain('Grok #2')
     expect((await cursorUi.find({ type: 'Text', text: /read \d+/ }))?.text).toMatch(/read \d+/)
     expect((await cursorUi.find({ type: 'Text', text: /^now:/ }))?.text).toMatch(/^now:/)
     await cursorUi.unmount()
@@ -203,7 +203,7 @@ test('with no run the pane says so', async ($, on) => {
 
 test('now row names the work, task row shows plan and scope, quiet time is shown', async ($, on) => {
   const run: Run = {
-    ...emptyRun(4, 'cursor'),
+    ...emptyRun(4, 'grok'),
     sessionId: 'abcdef-1234-5678',
     startedAt: 0,
     lastGrowthAt: 0,

@@ -2,17 +2,19 @@
 # Delegate CLI contract tests (no login).
 # (a) every flag delegate-launch.sh (--print / --interactive) and
 #     delegate-review-launch.sh run --print emits is listed in
-#     AGENT_FLAGS / AGY_FLAGS / DEVIN_FLAGS and in fixtures/{agent,agy,devin}-help.txt
+#     GROK_FLAGS / AGY_FLAGS / DEVIN_FLAGS and in fixtures/{grok,agy,devin}-help.txt
+#     (GROK_HIDDEN_FLAGS are accepted but absent from `grok --help`; they skip
+#     the fixture check and scripts/check-delegate-cli.sh probes them live)
 # (b) PATH-shim stubs emit fixture NDJSON; delegate-verdict.sh classifies it
 # (c) guard: delegate-verdict.sh still contains the jq/reason/regex strings the
 #     stubs exercise; execute-via-devin/SKILL.md keeps refusal, find -delete,
 #     and trust-warning text. Review argv keeps the read-only forms
-#     (--mode=ask, --mode plan, --permission-mode auto) and omits
-#     --force / --dangerously-skip-permissions / dangerous.
+#     (--permission-mode plan, --mode plan, --permission-mode auto) and omits
+#     --force / --always-approve / --dangerously-skip-permissions / dangerous.
 # Ends by running tests/test-plan-status.sh, tests/test-delegate-launch.sh,
 # tests/test-delegate-verdict.sh, tests/test-delegate-verify.sh,
 # tests/test-delegate-usage.sh, and tests/test-delegate-review-launch.sh.
-# AGENT_FLAGS / AGY_FLAGS / DEVIN_FLAGS below are read by scripts/check-delegate-cli.sh
+# GROK_FLAGS / GROK_HIDDEN_FLAGS / AGY_FLAGS / DEVIN_FLAGS below are read by scripts/check-delegate-cli.sh
 # (first line matching ^NAME=\(, words never eval'd). Keep them unindented.
 set -euo pipefail
 
@@ -43,20 +45,27 @@ report() {
 }
 
 # --- (a) flag inventory vs help fixtures ---
-AGENT_FLAGS=(-p --force --sandbox --trust --workspace --output-format --stream-partial-output --resume --model --mode)
+GROK_FLAGS=(-p --always-approve --sandbox --deny --trust --cwd --output-format --include-partial-messages --resume --model --permission-mode)
+# Documented in Grok's user guide (folder trust for project rules) but hidden from --help.
+GROK_HIDDEN_FLAGS=(--trust)
 AGY_FLAGS=(--dangerously-skip-permissions --output-format --conversation --model -p --mode)
 DEVIN_FLAGS=(--model --permission-mode --respect-workspace-trust --export --print --resume)
 
 flag_in_fixture() {
-  local fixture=$1 flag=$2
+  local fixture=$1 flag=$2 h
+  if [[ "$(basename "$fixture")" == grok-help.txt ]]; then
+    for h in "${GROK_HIDDEN_FLAGS[@]}"; do
+      [[ "$h" == "$flag" ]] && return 0
+    done
+  fi
   grep -qE -- "(^|[[:space:]])${flag}([[:space:]/,]|$)" "$fixture"
 }
 
-for f in "${AGENT_FLAGS[@]}"; do
-  if flag_in_fixture "$FIXTURES/agent-help.txt" "$f"; then
-    report "agent flag $f in agent-help.txt" 0
+for f in "${GROK_FLAGS[@]}"; do
+  if flag_in_fixture "$FIXTURES/grok-help.txt" "$f"; then
+    report "grok flag $f in grok-help.txt" 0
   else
-    report "agent flag $f in agent-help.txt" 1 "FAIL: execute-via-cursor uses $f, absent from fixtures/agent-help.txt"
+    report "grok flag $f in grok-help.txt" 1 "FAIL: execute-via-grok uses $f, absent from fixtures/grok-help.txt"
   fi
 done
 
@@ -86,7 +95,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/delegate-contract.XXXXXX")
 repo="$work/repo"
 mkdir -p "$repo"
 git -C "$repo" init -q
-: >"$work/flags-cursor"
+: >"$work/flags-grok"
 : >"$work/flags-agy"
 : >"$work/flags-devin"
 
@@ -167,7 +176,7 @@ launch_collect() {
   local cmd out label
   local -a args
   case "$backend" in
-    cursor) cmd=agent ;;
+    grok) cmd=grok ;;
     agy) cmd=agy ;;
     devin) cmd=devin ;;
   esac
@@ -188,7 +197,7 @@ launch_collect() {
   fi
 }
 
-for backend in cursor agy devin; do
+for backend in grok agy devin; do
   for kind in brief fix:1; do
     for resume in "" sess-1; do
       launch_collect --print "$backend" "$kind" "$resume"
@@ -202,7 +211,7 @@ check_launch_flags() {
   local flag k missing_array missing_fixture why
   local -a known_flags=()
   case "$backend" in
-    cursor) known_flags=("${AGENT_FLAGS[@]}") ;;
+    grok) known_flags=("${GROK_FLAGS[@]}") ;;
     agy) known_flags=("${AGY_FLAGS[@]}") ;;
     devin) known_flags=("${DEVIN_FLAGS[@]}") ;;
   esac
@@ -232,7 +241,7 @@ check_launch_flags() {
   done < <(sort -u "$work/flags-$backend")
 }
 
-check_launch_flags cursor "$FIXTURES/agent-help.txt" AGENT_FLAGS
+check_launch_flags grok "$FIXTURES/grok-help.txt" GROK_FLAGS
 check_launch_flags agy "$FIXTURES/agy-help.txt" AGY_FLAGS
 check_launch_flags devin "$FIXTURES/devin-help.txt" DEVIN_FLAGS
 
@@ -241,7 +250,7 @@ check_launch_flags devin "$FIXTURES/devin-help.txt" DEVIN_FLAGS
 # (the `env -i NAME=<set>` prefix) are ignored, same as launch. Guard strings are the read-only review
 # forms; write-capable flags stay out of the review argv.
 : >"$work/review-argv"
-: >"$work/review-flags-cursor"
+: >"$work/review-flags-grok"
 : >"$work/review-flags-agy"
 : >"$work/review-flags-devin"
 
@@ -249,7 +258,7 @@ review_collect() {
   local runner=$1 rid=$2 model=$3 backend=$4
   local cmd out label
   case "$backend" in
-    cursor) cmd=agent ;;
+    grok) cmd=grok ;;
     agy) cmd=agy ;;
     devin) cmd=devin ;;
   esac
@@ -265,7 +274,7 @@ review_collect() {
   report "$label" 0
 }
 
-review_collect cursor-ask cursor-1 claude-opus-5-5-medium cursor
+review_collect grok-ask grok-1 claude-opus-5-5-medium grok
 review_collect agy-plan agy-1 claude-opus-5-5-medium agy
 review_collect devin-fusion devin-1 fusion-claude-opus-5-5-medium-sidekick-swe-2-flash-max devin
 
@@ -274,7 +283,7 @@ check_review_flags() {
   local flag k missing_array missing_fixture why
   local -a known_flags=()
   case "$backend" in
-    cursor) known_flags=("${AGENT_FLAGS[@]}") ;;
+    grok) known_flags=("${GROK_FLAGS[@]}") ;;
     agy) known_flags=("${AGY_FLAGS[@]}") ;;
     devin) known_flags=("${DEVIN_FLAGS[@]}") ;;
   esac
@@ -304,7 +313,7 @@ check_review_flags() {
   done < <(sort -u "$work/review-flags-$backend")
 }
 
-check_review_flags cursor "$FIXTURES/agent-help.txt" AGENT_FLAGS
+check_review_flags grok "$FIXTURES/grok-help.txt" GROK_FLAGS
 check_review_flags agy "$FIXTURES/agy-help.txt" AGY_FLAGS
 check_review_flags devin "$FIXTURES/devin-help.txt" DEVIN_FLAGS
 
@@ -334,7 +343,7 @@ assert_review_has() {
   fi
 }
 
-assert_review_has cursor-ask '--mode=ask' 'review argv cursor-ask includes --mode=ask'
+assert_review_has grok-ask '--permission-mode plan' 'review argv grok-ask includes --permission-mode plan'
 assert_review_has agy-plan '--mode plan' 'review argv agy-plan includes --mode plan'
 assert_review_has devin-fusion '--permission-mode auto' 'review argv devin-fusion includes --permission-mode auto'
 
@@ -352,6 +361,7 @@ assert_review_lacks() {
 }
 
 assert_review_lacks '--force'
+assert_review_lacks '--always-approve'
 assert_review_lacks '--dangerously-skip-permissions'
 assert_review_lacks 'dangerous'
 
@@ -375,11 +385,11 @@ assert_contains() {
   fi
 }
 
-assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").session_id' 'verdict predicate: cursor init.session_id'
-assert_contains "$VERDICT" "jq -c '{type,subtype,is_error}'" 'verdict predicate: cursor result shape'
-assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").model // empty' 'verdict predicate: cursor init.model'
-assert_contains "$VERDICT" 'no init.session_id' 'verdict predicate: cursor reason no init.session_id'
-assert_contains "$VERDICT" 'result $result' 'verdict predicate: cursor result reason'
+assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").session_id' 'verdict predicate: grok init.session_id'
+assert_contains "$VERDICT" "jq -c '{type,subtype,is_error}'" 'verdict predicate: grok result shape'
+assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").model // empty' 'verdict predicate: grok init.model'
+assert_contains "$VERDICT" 'no init.session_id' 'verdict predicate: grok reason no init.session_id'
+assert_contains "$VERDICT" 'result $result' 'verdict predicate: grok result reason'
 assert_contains "$VERDICT" 'select(.event=="init").conversation_id' 'verdict predicate: agy init.conversation_id'
 assert_contains "$VERDICT" 'finished_reason: (.finished_reason // .result.finished_reason)' 'verdict predicate: agy finished_reason'
 assert_contains "$VERDICT" 'AGY_ERROR|permission denied|soft-?den(y|ied)|untrusted' 'verdict predicate: agy stderr grep'
@@ -535,7 +545,7 @@ cat >"$work/ndjson/agy-null-model.ndjson" <<'EOF'
 {"event":"result","status":"SUCCESS","finished_reason":"completed"}
 EOF
 
-cat >"$work/bin/agent" <<'EOF'
+cat >"$work/bin/grok" <<'EOF'
 #!/usr/bin/env bash
 mode=${CONTRACT_STUB_MODE:-success}
 case "$mode" in
@@ -644,7 +654,7 @@ JSON
   *) echo "unknown mode $mode" >&2; exit 2 ;;
 esac
 EOF
-chmod +x "$work/bin/agent" "$work/bin/agy" "$work/bin/devin"
+chmod +x "$work/bin/grok" "$work/bin/agy" "$work/bin/devin"
 
 export CONTRACT_NDJSON_DIR="$work/ndjson"
 export PATH="$work/bin:$PATH"
@@ -675,17 +685,17 @@ apply_verdict() {
 run_stub_cursor() {
   local mode=$1 out=$2 rc
   export CONTRACT_STUB_MODE=$mode
-  local ndjson="$repo/.claude/tmp/exec-run-cursor-1.ndjson"
-  local err="$repo/.claude/tmp/exec-run-cursor-1.err"
+  local ndjson="$repo/.claude/tmp/exec-run-grok-1.ndjson"
+  local err="$repo/.claude/tmp/exec-run-grok-1.err"
   : >"$err"
   set +e
-  agent -p --sandbox enabled --trust --workspace /tmp \
-    --output-format stream-json --stream-partial-output \
+  grok -p --sandbox enabled --trust --cwd /tmp \
+    --output-format stream-json --include-partial-messages \
     "noop" >"$ndjson" 2>"$err"
   rc=$?
   set -e
-  printf '%s\n' "$rc" >"$repo/.claude/tmp/exec-run-cursor-1.exit"
-  apply_verdict cursor "$out"
+  printf '%s\n' "$rc" >"$repo/.claude/tmp/exec-run-grok-1.exit"
+  apply_verdict grok "$out"
 }
 
 run_stub_agy() {
@@ -746,30 +756,30 @@ devin_model_resolved() {
 }
 
 run_stub_cursor success "$work/class.txt"
-expect_class "cursor stub success → PASS" "$work/class.txt" PASS
+expect_class "grok stub success → PASS" "$work/class.txt" PASS
 
 run_stub_cursor missing_init "$work/class.txt"
-expect_class "cursor stub missing init → FAIL" "$work/class.txt" "FAIL:no init.session_id"
+expect_class "grok stub missing init → FAIL" "$work/class.txt" "FAIL:no init.session_id"
 
 run_stub_cursor model "$work/class.txt"
 cursor_model_resolved >"$work/model.txt"
-expect_class "cursor stub init model → label" "$work/model.txt" "Grok 4.7 256K High"
+expect_class "grok stub init model → label" "$work/model.txt" "Grok 4.7 256K High"
 
 run_stub_cursor no_model "$work/class.txt"
 cursor_model_resolved >"$work/model.txt"
-expect_class "cursor stub init model missing → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
+expect_class "grok stub init model missing → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
 
 run_stub_cursor null_model "$work/class.txt"
 cursor_model_resolved >"$work/model.txt"
-expect_class "cursor stub init model null → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
+expect_class "grok stub init model null → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
 
 run_stub_cursor bad_model "$work/class.txt"
 cursor_model_resolved >"$work/model.txt"
-expect_class "cursor stub model with tab and \$(...) → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
+expect_class "grok stub model with tab and \$(...) → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
 
 run_stub_cursor long_model "$work/class.txt"
 cursor_model_resolved >"$work/model.txt"
-expect_class "cursor stub 200-char model → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
+expect_class "grok stub 200-char model → auto(unresolved)" "$work/model.txt" "auto(unresolved)"
 
 run_stub_agy success "$work/class.txt"
 expect_class "agy stub success → PASS" "$work/class.txt" PASS

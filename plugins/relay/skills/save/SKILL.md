@@ -1,7 +1,7 @@
 ---
 name: save
 description: >-
-  Relay handoffs (`/relay:save`) for Claude Code, Devin, Cursor and agy.
+  Relay handoffs (`/relay:save`) for Claude Code, Devin, Grok and agy.
   Capture this session's intent as a relay handoff (repo file and optional
   remote mirror). Use when the user says "save handoff", "hand this off", or
   "continue later" in a coding agent session.

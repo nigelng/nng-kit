@@ -1,7 +1,7 @@
 ---
 name: check
 description: >-
-  Relay handoffs (`/relay:check`) for Claude Code, Devin, Cursor and agy.
+  Relay handoffs (`/relay:check`) for Claude Code, Devin, Grok and agy.
   Read-only handoff status: this branch's
   file (age, commits past, snooze, twin), other docs/relay and legacy
   docs/handoffs files, orphans in both directories, a legacy

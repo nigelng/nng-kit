@@ -181,15 +181,15 @@ write_v2 "$work/own.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
 | S2 | execute | delegate:agy | 1 | — | `b.sh` | `true` | mid |
 | S3 | top | session | 1 | — | — | — | top@claude-task |
 | S4 | mid | subagent | 1 | — | `c.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" grok
 assert_rc "v2 own-backend exits 0" 0
 assert_jq "v2 map kind" '.map == "v2"'
-assert_jq "v2 selects only cursor row" '[.selected[].id] == ["S1"]'
+assert_jq "v2 selects only grok row" '[.selected[].id] == ["S1"]'
 assert_jq "v2 skips agy row" '.skipped[] | select(.id=="S2") | .note == "out of step-scope"'
 assert_jq "v2 skips unscoped top" '.skipped[] | select(.id=="S3") | .note == "out of step-scope (top row: run in session)"'
 assert_jq "v2 skips mid subagent" '.skipped[] | select(.id=="S4") | .note == "out of step-scope"'
@@ -197,7 +197,7 @@ assert_jq "v2 launch_tier execute" '.launch_tier == "execute"'
 assert_jq "v2 router false" '.router == false'
 
 # scoped foreign row
-run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" cursor S2
+run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" grok S2
 assert_rc "scoped foreign row exits 3" 3
 assert_stdout_empty "scoped foreign row no stdout"
 assert_stderr_has "scoped foreign row reason" "REFUSE: S2: routed to delegate:agy"
@@ -208,33 +208,33 @@ write_v2 "$work/topdel.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | top | delegate:cursor | 1 | — | — | — | mid |
+| S1 | top | delegate:grok | 1 | — | — | — | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/topdel.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/topdel.md" grok
 assert_rc "top on delegate exits 3" 3
 assert_stdout_empty "top on delegate no stdout"
 assert_stderr_has "top on delegate reason" "REFUSE: S1: top rows never run on a delegate"
 
 # scoped top on session
-run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" cursor S3
+run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" grok S3
 assert_rc "scoped top exits 3" 3
 assert_stdout_empty "scoped top no stdout"
 assert_stderr_has "scoped top reason" "REFUSE: S3: top rows never run on a delegate"
 
-# cursor mid
+# grok mid
 write_v2 "$work/mid.md" <<'EOF'
 ## Execution map
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
-| S2 | mid | delegate:cursor | 1 | — | `b.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+| S2 | mid | delegate:grok | 1 | — | `b.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/mid.md" cursor
-assert_rc "cursor mid exits 0" 0
-assert_jq "cursor mid selected" '[.selected[].id] == ["S1","S2"]'
-assert_jq "cursor mid launch_tier" '.launch_tier == "mid"'
-assert_jq "cursor mid router false" '.router == false'
+run_cmd "$BASH" "$SCRIPT" rows "$work/mid.md" grok
+assert_rc "grok mid exits 0" 0
+assert_jq "grok mid selected" '[.selected[].id] == ["S1","S2"]'
+assert_jq "grok mid launch_tier" '.launch_tier == "mid"'
+assert_jq "grok mid router false" '.router == false'
 
 # mid on agy is not refused
 write_v2 "$work/midagy.md" <<'EOF'
@@ -256,9 +256,9 @@ write_v2 "$work/dep-undone.md" <<'EOF'
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | execute | subagent | 1 | — | `a.sh` | `true` | mid |
-| S2 | execute | delegate:cursor | 2 | S1 | `b.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 2 | S1 | `b.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/dep-undone.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/dep-undone.md" grok
 assert_rc "dep on undone exits 3" 3
 assert_stdout_empty "dep on undone no stdout"
 assert_stderr_has "dep on undone reason" "REFUSE: S2: depends on S1 (not done)"
@@ -274,8 +274,8 @@ execution:
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
-| S2 | execute | delegate:cursor | 2 | S1 | `b.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 2 | S1 | `b.sh` | `true` | mid |
 
 ## Execution log
 
@@ -284,17 +284,17 @@ execution:
 | S1 | done | earlier |
 | S2 | pending | |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/dep-done.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/dep-done.md" grok
 assert_rc "dep on done row exits 0" 0
 assert_jq "done row omitted, dependent selected" '[.selected[].id] == ["S2"]'
 
-run_cmd "$BASH" "$SCRIPT" rows --reexecute "$work/dep-done.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows --reexecute "$work/dep-done.md" grok
 assert_rc "reexecute keeps done candidates" 0
 assert_jq "reexecute selects done and dependent" '[.selected[].id] == ["S1","S2"]'
 
 awk '/status: in-progress/ { print "  status: completed"; next } { print }' \
   "$work/dep-done.md" >"$work/dep-completed.md"
-run_cmd "$BASH" "$SCRIPT" rows "$work/dep-completed.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/dep-completed.md" grok
 assert_rc "completed plan keeps candidates" 0
 assert_jq "completed selects done rows" '[.selected[].id] == ["S1","S2"]'
 
@@ -304,10 +304,10 @@ write_v2 "$work/dep-co.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
-| S2 | execute | delegate:cursor | 2 | S1 | `b.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 2 | S1 | `b.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/dep-co.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/dep-co.md" grok
 assert_rc "dep on co-selected exits 0" 0
 assert_jq "co-selected both rows" '[.selected[].id] == ["S1","S2"]'
 
@@ -317,10 +317,10 @@ write_v2 "$work/overlap.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
-| S2 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/overlap.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/overlap.md" grok
 assert_rc "overlap exits 3" 3
 assert_stdout_empty "overlap no stdout"
 assert_stderr_has "overlap reason" "REFUSE: S2: files overlap with S1"
@@ -330,10 +330,10 @@ write_v2 "$work/overlap-wave.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
-| S2 | execute | delegate:cursor | 2 | S1 | `a.sh` | `true` | mid |
+| S1 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 2 | S1 | `a.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-wave.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-wave.md" grok
 assert_rc "overlap across waves allowed" 0
 assert_jq "different waves both selected" '[.selected[].id] == ["S1","S2"]'
 
@@ -343,9 +343,9 @@ write_v2 "$work/brace.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | low | delegate:cursor | 1 | — | `dir/{a,b}.sh` | `true` | mid |
+| S1 | low | delegate:grok | 1 | — | `dir/{a,b}.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/brace.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/brace.md" grok
 assert_rc "brace expansion exits 0" 0
 assert_jq "brace files" '.selected[0].files == ["dir/a.sh","dir/b.sh"]'
 assert_jq "brace files_union" '.files_union == ["dir/a.sh","dir/b.sh"]'
@@ -356,9 +356,9 @@ write_v2 "$work/pipe.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | — | `f.sh` | `echo a \| b` | mid |
+| S1 | execute | delegate:grok | 1 | — | `f.sh` | `echo a \| b` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/pipe.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/pipe.md" grok
 assert_rc "escaped pipe exits 0" 0
 assert_jq "escaped pipe acceptance" '.selected[0].acceptance == "echo a | b"'
 
@@ -370,7 +370,7 @@ Runners are advisory until Phase 2 makes delegates read them.
 | ID | Step summary | Tier | Wave | Depends on | Notes (runner · acceptance) |
 | --- | --- | --- | --- | --- | --- |
 | S1 | review | opus | 1 | — | session · top work |
-| S2 | edit | haiku | 1 | — | delegate:cursor · `true` |
+| S2 | edit | haiku | 1 | — | delegate:grok · `true` |
 | S3 | parked | — | — | — | not a scheduled row |
 EOF
 run_cmd "$BASH" "$SCRIPT" rows "$work/legacy-map.md" agy
@@ -386,9 +386,9 @@ write_v2 "$work/alias.md" <<'EOF'
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | opus | session | 1 | — | `a.sh` | `true` | mid |
-| S2 | Sonnet | delegate:cursor | 1 | — | `b.sh` | `true` | mid |
-| S3 | auto | delegate:cursor | 1 | — | `c.sh` | `true` | mid |
-| S4 | haiku | delegate:cursor | 1 | — | `d.sh` | `true` | mid |
+| S2 | Sonnet | delegate:grok | 1 | — | `b.sh` | `true` | mid |
+| S3 | auto | delegate:grok | 1 | — | `c.sh` | `true` | mid |
+| S4 | haiku | delegate:grok | 1 | — | `d.sh` | `true` | mid |
 EOF
 assert_alias_refusals() {
   local label=$1 row
@@ -398,7 +398,7 @@ assert_alias_refusals() {
       "REFUSE: ${row%%:*}: tier '${row#*:}' is a legacy alias; use top|execute|mid|low via /make-plan update $work/alias.md"
   done
 }
-run_cmd "$BASH" "$SCRIPT" rows "$work/alias.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/alias.md" grok
 assert_rc "alias tiers rows exit 3" 3
 assert_alias_refusals "alias tiers rows"
 run_cmd "$BASH" "$SCRIPT" rows --lint "$work/alias.md"
@@ -411,10 +411,10 @@ write_v2 "$work/phase.md" <<'EOF'
 
 | ID | Phase | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | alpha | execute | delegate:cursor | 1 | — | `a.sh` | `true` | mid |
+| S1 | alpha | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
 | S2 | beta | execute | delegate:agy | 1 | — | `b.sh` | `true` | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/phase.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/phase.md" grok
 assert_rc "phase column exits 0" 0
 assert_jq "phase column ignored" '[.selected[].id] == ["S1"]'
 assert_jq "phase column still v2" '.map == "v2"'
@@ -425,9 +425,9 @@ write_v2 "$work/badrow.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S9 | execute | delegate:cursor |
+| S9 | execute | delegate:grok |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/badrow.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/badrow.md" grok
 assert_rc "malformed row exits 3" 3
 assert_stdout_empty "malformed row no stdout"
 assert_stderr_has "malformed row reason" "REFUSE: S9: malformed row (cell count)"
@@ -447,7 +447,7 @@ assert_stderr_has "no map refusal" \
   "REFUSE: no Execution map; add one with /make-plan update $work/nomap.md"
 
 # unknown ID
-run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" cursor S99
+run_cmd "$BASH" "$SCRIPT" rows "$work/own.md" grok S99
 assert_rc "unknown ID exits 3" 3
 assert_stdout_empty "unknown ID no stdout"
 assert_stderr_has "unknown ID reason" "REFUSE: S99: unknown ID"
@@ -458,10 +458,10 @@ write_v2 "$work/router.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Model | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | low | delegate:cursor | 1 | — | `a.sh` | `true` | auto | mid |
-| S2 | low | delegate:cursor | 1 | — | `b.sh` | `true` | auto(router) | mid |
+| S1 | low | delegate:grok | 1 | — | `a.sh` | `true` | auto | mid |
+| S2 | low | delegate:grok | 1 | — | `b.sh` | `true` | auto(router) | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/router.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/router.md" grok
 assert_rc "router true exits 0" 0
 assert_jq "router true" '.router == true'
 assert_jq "router launch_tier low" '.launch_tier == "low"'
@@ -471,10 +471,10 @@ write_v2 "$work/mixed.md" <<'EOF'
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Model | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | low | delegate:cursor | 1 | — | `a.sh` | `true` | auto | mid |
-| S2 | execute | delegate:cursor | 2 | — | `b.sh` | `true` |  | mid |
+| S1 | low | delegate:grok | 1 | — | `a.sh` | `true` | auto | mid |
+| S2 | execute | delegate:grok | 2 | — | `b.sh` | `true` |  | mid |
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/mixed.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/mixed.md" grok
 assert_rc "mixed tier exits 0" 0
 assert_jq "mixed launch_tier execute" '.launch_tier == "execute"'
 assert_jq "mixed router false" '.router == false'
@@ -607,7 +607,7 @@ custom_key: "scaffold-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | execute | delegate:agy | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -615,10 +615,10 @@ $MAP_TABLE
 FILEMARKER scaffold
 EOF
 cp "$work/scaffold.md" "$work/scaffold.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/scaffold.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/scaffold.md" grok
 assert_rc "scaffold rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/scaffold-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/scaffold.md" execute-via-cursor "$work/scaffold-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/scaffold.md" execute-via-grok "$work/scaffold-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "start scaffold exits 0" 0
 assert_stdout_empty "start scaffold no stdout"
 assert_fm_same "start scaffold keeps non-execution keys" "$work/scaffold.before" "$work/scaffold.md"
@@ -649,17 +649,17 @@ custom_key: "legacy-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 
 ## Files to modify/create
 
 FILEMARKER legacy
 EOF
 cp "$work/legacy-nolog.md" "$work/legacy-nolog.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/legacy-nolog.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/legacy-nolog.md" grok
 assert_rc "legacy-no-log rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/legacy-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/legacy-nolog.md" execute-via-cursor "$work/legacy-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/legacy-nolog.md" execute-via-grok "$work/legacy-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "start legacy-no-log exits 0" 0
 assert_fm_same "legacy-no-log keeps non-execution keys" "$work/legacy-nolog.before" "$work/legacy-nolog.md"
 assert_lock_ok "lock ok after legacy-no-log start" "$work/legacy-nolog.md"
@@ -686,7 +686,7 @@ custom_key: "eof-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | low | subagent | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -709,10 +709,10 @@ FILEMARKER eof
 - Notes: kept-run
 EOF
 cp "$work/log-eof.md" "$work/log-eof.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/log-eof.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/log-eof.md" grok
 assert_rc "log-at-EOF rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/eof-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/log-eof.md" execute-via-cursor "$work/eof-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/log-eof.md" execute-via-grok "$work/eof-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "start log-at-EOF exits 0" 0
 assert_fm_same "log-at-EOF keeps non-execution keys" "$work/log-eof.before" "$work/log-eof.md"
 assert_lock_ok "lock ok after log move" "$work/log-eof.md"
@@ -741,8 +741,8 @@ custom_key: "prior-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | execute | delegate:agy | 1 | - | \`c.sh\` | \`true\` | mid |
 
 ## Execution log
@@ -758,11 +758,11 @@ $MAP_TABLE
 FILEMARKER prior
 EOF
 cp "$work/prior-done.md" "$work/prior-done.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/prior-done.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/prior-done.md" grok
 assert_rc "prior-done rows exits 0" 0
 assert_jq "prior-done rows omits done row" '[.selected[].id] == ["S2"]'
 printf '%s\n' "$LAST_OUT" >"$work/prior-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/prior-done.md" execute-via-cursor "$work/prior-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/prior-done.md" execute-via-grok "$work/prior-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "start keeps prior done exits 0" 0
 assert_fm_same "prior-done keeps non-execution keys" "$work/prior-done.before" "$work/prior-done.md"
 assert_lock_ok "lock ok after prior-done start" "$work/prior-done.md"
@@ -772,7 +772,7 @@ assert_file_has "skipped note written" "$work/prior-done.md" "| S3 | skipped | o
 assert_file_has "prior-done keeps started_at" "$work/prior-done.md" 'started_at: "2026-03-01T00:00:00Z"'
 
 cp "$work/prior-done.before" "$work/prior-sel.md"
-run_cmd "$BASH" "$SCRIPT" start "$work/prior-sel.md" execute-via-cursor \
+run_cmd "$BASH" "$SCRIPT" start "$work/prior-sel.md" execute-via-grok \
   '{"selected":[{"id":"S1"},{"id":"S2"}],"skipped":[{"id":"S3","note":"out of step-scope"}]}' \
   --now 2026-04-01T00:00:00Z
 assert_rc "inline json start exits 0" 0
@@ -791,7 +791,7 @@ execution:
   progress_pct: 100
   steps_done: 3
   steps_total: 3
-  last_skill: execute-via-cursor
+  last_skill: execute-via-grok
   started_at: "2026-03-01T00:00:00Z"
   updated_at: "2026-03-02T00:00:00Z"
   completed_at: "2026-03-02T00:00:00Z"
@@ -801,8 +801,8 @@ custom_key: "completed-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | execute | delegate:agy | 1 | - | \`c.sh\` | \`true\` | mid |
 
 ## Execution log
@@ -818,10 +818,10 @@ $MAP_TABLE
 FILEMARKER completed
 EOF
 cp "$work/completed.md" "$work/completed.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/completed.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/completed.md" grok
 assert_rc "completed rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/completed-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/completed.md" execute-via-cursor "$work/completed-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/completed.md" execute-via-grok "$work/completed-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "completed start refuses" 4
 assert_stdout_empty "completed refuse no stdout"
 assert_stderr_has "completed refuse message" "plan already completed; confirm re-execute"
@@ -830,7 +830,7 @@ if cmp -s "$work/completed.md" "$work/completed.before"; then
 else
   fail "completed refuse leaves file unchanged"
 fi
-run_cmd "$BASH" "$SCRIPT" start "$work/completed.md" execute-via-cursor "$work/completed-rows.json" \
+run_cmd "$BASH" "$SCRIPT" start "$work/completed.md" execute-via-grok "$work/completed-rows.json" \
   --now 2026-04-01T04:00:00Z --reexecute
 assert_rc "reexecute start exits 0" 0
 assert_fm_same "reexecute keeps non-execution keys" "$work/completed.before" "$work/completed.md"
@@ -857,8 +857,8 @@ custom_key: "batch-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | execute | delegate:agy | 1 | - | \`c.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -866,15 +866,15 @@ $MAP_TABLE
 FILEMARKER batch
 EOF
 cp "$work/batch.md" "$work/batch.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/batch.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/batch.md" grok
 assert_rc "batch rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/batch-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/batch.md" execute-via-cursor "$work/batch-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/batch.md" execute-via-grok "$work/batch-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "batch start exits 0" 0
 assert_lock_ok "lock ok after batch start" "$work/batch.md"
 assert_file_has "start progress is 1/3 rounded" "$work/batch.md" "- **Overall:** in-progress ${EM} 33% (1/3)"
 assert_file_has "start steps_done 1" "$work/batch.md" "  steps_done: 1"
-run_cmd "$BASH" "$SCRIPT" batch "$work/batch.md" execute-via-cursor --done S1 --failed S2 --now 2026-04-01T01:00:00Z
+run_cmd "$BASH" "$SCRIPT" batch "$work/batch.md" execute-via-grok --done S1 --failed S2 --now 2026-04-01T01:00:00Z
 assert_rc "batch exits 0" 0
 assert_stdout_empty "batch no stdout"
 assert_fm_same "batch keeps non-execution keys" "$work/batch.before" "$work/batch.md"
@@ -906,8 +906,8 @@ custom_key: "term-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
 
@@ -918,13 +918,13 @@ EOF
 # terminal pass, every row done → completed
 term_base "$work/pass-all.md"
 cp "$work/pass-all.md" "$work/pass-all.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/pass-all.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/pass-all.md" grok
 assert_rc "pass-all rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/pass-all-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/pass-all.md" execute-via-cursor "$work/pass-all-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/pass-all.md" execute-via-grok "$work/pass-all-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "pass-all start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/pass-all.md" execute-via-cursor "$work/pass-all-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/pass-all.md" execute-via-grok "$work/pass-all-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --notes "wave ok" --now 2026-04-01T02:00:00Z
@@ -937,13 +937,13 @@ assert_file_has "pass all-done completed_at" "$work/pass-all.md" 'completed_at: 
 assert_file_has "pass all-done pct" "$work/pass-all.md" "- **Overall:** completed ${EM} 100% (2/2)"
 assert_file_has "pass all-done S1" "$work/pass-all.md" "| S1 | done | |"
 assert_file_has "pass all-done S2" "$work/pass-all.md" "| S2 | done | |"
-assert_file_has "pass run heading" "$work/pass-all.md" "### Run 2026-04-01T02:00:00Z (execute-via-cursor)"
+assert_file_has "pass run heading" "$work/pass-all.md" "### Run 2026-04-01T02:00:00Z (execute-via-grok)"
 assert_file_has "pass run outcome" "$work/pass-all.md" "- Outcome: completed"
 assert_file_has "pass run line" "$work/pass-all.md" \
-  "- Run: backend=cursor model=grok-4.7-high${AR}Grok 4.7 256K High effort=high findings=0 fix_loops=0 fallback=none tokens_in=null tokens_cached=null tokens_out=null (2026-04-01T00:00:00Z${AR}2026-04-01T02:00:00Z)"
+  "- Run: backend=grok model=grok-4.7-high${AR}Grok 4.7 256K High effort=high findings=0 fix_loops=0 fallback=none tokens_in=null tokens_cached=null tokens_out=null (2026-04-01T00:00:00Z${AR}2026-04-01T02:00:00Z)"
 assert_file_has "pass run notes" "$work/pass-all.md" "- Notes: wave ok"
-assert_file_has "pass runs skill indent" "$work/pass-all.md" "    - skill: execute-via-cursor"
-assert_file_has "pass runs backend indent" "$work/pass-all.md" "      backend: cursor"
+assert_file_has "pass runs skill indent" "$work/pass-all.md" "    - skill: execute-via-grok"
+assert_file_has "pass runs backend indent" "$work/pass-all.md" "      backend: grok"
 assert_file_has "pass runs model quoted" "$work/pass-all.md" '      model_resolved: "Grok 4.7 256K High"'
 assert_file_has "pass runs requested quoted" "$work/pass-all.md" '      model_requested: "grok-4.7-high"'
 assert_file_has "pass runs effort quoted" "$work/pass-all.md" '      effort: "high"'
@@ -957,13 +957,13 @@ assert_count "pass one runs entry" "$work/pass-all.md" '^    - skill:' 1
 
 # terminal --usage writes token fields into the runs entry and Run line
 term_base "$work/usage.md"
-run_cmd "$BASH" "$SCRIPT" rows "$work/usage.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/usage.md" grok
 assert_rc "usage rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/usage-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/usage.md" execute-via-cursor "$work/usage-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/usage.md" execute-via-grok "$work/usage-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "usage start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/usage.md" execute-via-cursor "$work/usage-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/usage.md" execute-via-grok "$work/usage-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --usage '{"tokens_in":1200,"tokens_cached":3400,"tokens_out":256}' \
@@ -977,12 +977,12 @@ assert_file_has "usage run line tokens" "$work/usage.md" \
 
 # partial nulls are allowed; bad shapes are usage errors
 term_base "$work/usage-null.md"
-run_cmd "$BASH" "$SCRIPT" rows "$work/usage-null.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/usage-null.md" grok
 assert_rc "usage-null rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/usage-null-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/usage-null.md" execute-via-cursor "$work/usage-null-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/usage-null.md" execute-via-grok "$work/usage-null-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "usage-null start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/usage-null.md" execute-via-cursor "$work/usage-null-rows.json" \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/usage-null.md" execute-via-grok "$work/usage-null-rows.json" \
   --outcome pass --backend agy --model-requested gemini-4-argon-medium \
   --model-resolved "gemini-4-argon-medium" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
@@ -996,8 +996,8 @@ assert_file_has "usage-null tokens_out" "$work/usage-null.md" "      tokens_out:
 for bad in 'not json' '{"tokens_in":-1,"tokens_cached":null,"tokens_out":null}' \
   '{"tokens_in":"5","tokens_cached":null,"tokens_out":null}' \
   '{"tokens_in":1,"tokens_out":null}' ; do
-  run_cmd "$BASH" "$SCRIPT" terminal "$work/usage.md" execute-via-cursor "$work/usage-rows.json" \
-    --outcome pass --backend cursor --model-requested grok-4.7-high \
+  run_cmd "$BASH" "$SCRIPT" terminal "$work/usage.md" execute-via-grok "$work/usage-rows.json" \
+    --outcome pass --backend grok --model-requested grok-4.7-high \
     --model-resolved "Grok 4.7 256K High" --effort high \
     --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
     --usage "$bad" --now 2026-04-01T03:00:00Z
@@ -1018,18 +1018,18 @@ custom_key: "skip-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
 
 FILEMARKER skip
 EOF
 printf '%s\n' '{"selected":[{"id":"S1"}],"skipped":[{"id":"S2","note":"not scheduled"}]}' >"$work/pass-skip-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/pass-skip.md" execute-via-cursor "$work/pass-skip-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/pass-skip.md" execute-via-grok "$work/pass-skip-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "not-scheduled start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/pass-skip.md" execute-via-cursor "$work/pass-skip-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/pass-skip.md" execute-via-grok "$work/pass-skip-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T02:00:00Z
@@ -1052,7 +1052,7 @@ custom_key: "scoped-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | execute | delegate:agy | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -1060,13 +1060,13 @@ $MAP_TABLE
 FILEMARKER scoped
 EOF
 cp "$work/scoped.md" "$work/scoped.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/scoped.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/scoped.md" grok
 assert_rc "scoped rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/scoped-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/scoped.md" execute-via-cursor "$work/scoped-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/scoped.md" execute-via-grok "$work/scoped-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "scoped start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/scoped.md" execute-via-cursor "$work/scoped-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/scoped.md" execute-via-grok "$work/scoped-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T02:00:00Z
@@ -1096,8 +1096,8 @@ custom_key: "fail-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Execution log
 
@@ -1112,8 +1112,8 @@ FILEMARKER fail
 EOF
 cp "$work/fail.md" "$work/fail.before"
 printf '%s\n' '{"selected":[{"id":"S1"},{"id":"S2"}],"skipped":[]}' >"$work/fail-rows.json"
-run_cmd "$BASH" "$SCRIPT" terminal "$work/fail.md" execute-via-cursor "$work/fail-rows.json" \
-  --outcome fail --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/fail.md" execute-via-grok "$work/fail-rows.json" \
+  --outcome fail --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 2 --fix-loops 1 --fallback quota \
   --notes "broke" --now 2026-04-01T02:00:00Z
@@ -1144,20 +1144,20 @@ custom_key: "abort-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
 
 FILEMARKER abort
 EOF
-run_cmd "$BASH" "$SCRIPT" rows "$work/abort.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/abort.md" grok
 assert_rc "abort rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/abort-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/abort.md" execute-via-cursor "$work/abort-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/abort.md" execute-via-grok "$work/abort-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "abort start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/abort.md" execute-via-cursor "$work/abort-rows.json" \
-  --outcome abort --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/abort.md" execute-via-grok "$work/abort-rows.json" \
+  --outcome abort --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T02:00:00Z
@@ -1182,8 +1182,8 @@ custom_key: "abort2-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | execute | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
+| S2 | execute | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | execute | delegate:agy | 1 | - | \`c.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -1191,17 +1191,17 @@ $MAP_TABLE
 FILEMARKER abort2
 EOF
 cp "$work/abort-partial.md" "$work/abort-partial.before"
-run_cmd "$BASH" "$SCRIPT" rows "$work/abort-partial.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/abort-partial.md" grok
 assert_rc "abort-partial rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/abort-partial-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/abort-partial.md" execute-via-cursor "$work/abort-partial-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/abort-partial.md" execute-via-grok "$work/abort-partial-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "abort-partial start exits 0" 0
 assert_lock_ok "lock ok after abort-partial start" "$work/abort-partial.md"
-run_cmd "$BASH" "$SCRIPT" batch "$work/abort-partial.md" execute-via-cursor --done S1 --now 2026-04-01T01:00:00Z
+run_cmd "$BASH" "$SCRIPT" batch "$work/abort-partial.md" execute-via-grok --done S1 --now 2026-04-01T01:00:00Z
 assert_rc "abort-partial batch exits 0" 0
 assert_lock_ok "lock ok after abort-partial batch" "$work/abort-partial.md"
-run_cmd "$BASH" "$SCRIPT" terminal "$work/abort-partial.md" execute-via-cursor "$work/abort-partial-rows.json" \
-  --outcome abort --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/abort-partial.md" execute-via-grok "$work/abort-partial-rows.json" \
+  --outcome abort --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --notes "first-run" --now 2026-04-01T02:00:00Z
@@ -1214,8 +1214,8 @@ assert_file_has "abort after done leaves S2 pending" "$work/abort-partial.md" "|
 assert_file_has "abort after done outcome" "$work/abort-partial.md" "- Outcome: partial"
 assert_file_has "first run notes" "$work/abort-partial.md" "- Notes: first-run"
 first_runs=$(extract_runs "$work/abort-partial.md")
-run_cmd "$BASH" "$SCRIPT" terminal "$work/abort-partial.md" execute-via-cursor "$work/abort-partial-rows.json" \
-  --outcome fail --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/abort-partial.md" execute-via-grok "$work/abort-partial-rows.json" \
+  --outcome fail --backend grok --model-requested grok-4.7-high \
   --model-resolved "auto(router)" --effort unknown \
   --started 2026-04-01T02:00:00Z --findings 1 --fix-loops 0 --fallback null \
   --notes "second-run" --now 2026-04-01T03:00:00Z
@@ -1250,18 +1250,18 @@ custom_key: "evil-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 
 ## Files to modify/create
 
 FILEMARKER evil
 EOF
 printf '%s\n' '{"selected":[{"id":"S1"}],"skipped":[]}' >"$work/evil-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/evil.md" execute-via-cursor "$work/evil-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/evil.md" execute-via-grok "$work/evil-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "evil start exits 0" 0
 evil=$'evil\n  status: pwned'
-run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-cursor "$work/evil-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-grok "$work/evil-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "$evil" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T02:00:00Z
@@ -1270,8 +1270,8 @@ assert_lock_ok "lock ok after malicious model" "$work/evil.md"
 assert_file_has "newline model becomes unresolved" "$work/evil.md" '      model_resolved: "auto(unresolved)"'
 assert_file_lacks "newline model is not written" "$work/evil.md" "status: pwned"
 assert_file_has "run line uses unresolved" "$work/evil.md" "model=grok-4.7-high${AR}auto(unresolved)"
-run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-cursor "$work/evil-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-grok "$work/evil-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved 'bad"model' --effort high \
   --started 2026-04-01T02:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T03:00:00Z
@@ -1283,8 +1283,8 @@ assert_count "both malicious runs are unresolved" "$work/evil.md" 'model_resolve
 
 evil_fb=$'quota-exceeded\ninjected_key: evil'
 evil_notes=$'note line one\n## Injected Heading\nnote line two'
-run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-cursor "$work/evil-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-grok "$work/evil-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "auto(router)" --effort high \
   --started 2026-04-01T03:00:00Z --findings 0 --fix-loops 0 --fallback "$evil_fb" \
   --notes "$evil_notes" \
@@ -1298,8 +1298,8 @@ assert_count "injected heading not an H2" "$work/evil.md" '^## Injected Heading'
 assert_count "only three H2 headings in evil plan" "$work/evil.md" '^## ' 3
 
 # subsequent write still succeeds and keeps lock ok
-run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-cursor "$work/evil-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/evil.md" execute-via-grok "$work/evil-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "auto(router)" --effort high \
   --started 2026-04-01T04:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --notes "clean subsequent note" \
@@ -1340,7 +1340,7 @@ execution:
 
 | ID | Step summary | Tier | Wave | Depends on | Notes (runner · acceptance) |
 | --- | --- | --- | --- | --- | --- |
-| S1 | edit | haiku | 1 | — | delegate:cursor · `true` |
+| S1 | edit | haiku | 1 | — | delegate:grok · `true` |
 
 ## Files to modify/create
 
@@ -1358,15 +1358,15 @@ for kind in nomap legacymap; do
   run_cmd "$BASH" "$SCRIPT" rows "$plan" devin
   assert_rc "$kind rows exits 3" 3
   assert_stderr_has "$kind rows refusal" "$want"
-  run_cmd "$BASH" "$SCRIPT" start "$plan" execute-via-cursor "$work/refuse-rows.json" --now "$refuse_review_now"
+  run_cmd "$BASH" "$SCRIPT" start "$plan" execute-via-grok "$work/refuse-rows.json" --now "$refuse_review_now"
   assert_rc "$kind start exits 3" 3
   assert_stdout_empty "$kind start no stdout"
   assert_stderr_has "$kind start refusal" "$want"
   run_cmd "$BASH" "$SCRIPT" batch "$plan" execute-plan --done S1 --now "$refuse_review_now"
   assert_rc "$kind batch exits 3" 3
   assert_stderr_has "$kind batch refusal" "$want"
-  run_cmd "$BASH" "$SCRIPT" terminal "$plan" execute-via-cursor "$work/refuse-rows.json" \
-    --outcome pass --backend cursor --model-requested grok-4.7-high \
+  run_cmd "$BASH" "$SCRIPT" terminal "$plan" execute-via-grok "$work/refuse-rows.json" \
+    --outcome pass --backend grok --model-requested grok-4.7-high \
     --model-resolved "auto(router)" --effort high \
     --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
     --now "$refuse_review_now"
@@ -1416,7 +1416,7 @@ custom_key: "mode-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | execute | delegate:agy | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Files to modify/create
@@ -1425,19 +1425,19 @@ FILEMARKER mode
 EOF
 chmod 644 "$work/mode.md"
 assert_mode "mode fixture is 0644" "$work/mode.md" "644"
-run_cmd "$BASH" "$SCRIPT" rows "$work/mode.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/mode.md" grok
 assert_rc "mode rows exits 0" 0
 printf '%s\n' "$LAST_OUT" >"$work/mode-rows.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/mode.md" execute-via-cursor "$work/mode-rows.json" --now 2026-04-01T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/mode.md" execute-via-grok "$work/mode-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "mode start exits 0" 0
 assert_stdout_empty "mode start no stdout"
 assert_mode "start keeps 0644" "$work/mode.md" "644"
-run_cmd "$BASH" "$SCRIPT" batch "$work/mode.md" execute-via-cursor --done S1 --now 2026-04-01T01:00:00Z
+run_cmd "$BASH" "$SCRIPT" batch "$work/mode.md" execute-via-grok --done S1 --now 2026-04-01T01:00:00Z
 assert_rc "mode batch exits 0" 0
 assert_stdout_empty "mode batch no stdout"
 assert_mode "batch keeps 0644" "$work/mode.md" "644"
-run_cmd "$BASH" "$SCRIPT" terminal "$work/mode.md" execute-via-cursor "$work/mode-rows.json" \
-  --outcome pass --backend cursor --model-requested grok-4.7-high \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/mode.md" execute-via-grok "$work/mode-rows.json" \
+  --outcome pass --backend grok --model-requested grok-4.7-high \
   --model-resolved "Grok 4.7 256K High" --effort high \
   --started 2026-04-01T00:00:00Z --findings 0 --fix-loops 0 --fallback null \
   --now 2026-04-01T02:00:00Z
@@ -1451,8 +1451,8 @@ assert_lock_ok "lock ok after mode writes" "$work/mode.md"
 review_runs() {
   cat <<'EOF'
   runs:
-    - skill: execute-via-cursor
-      backend: cursor
+    - skill: execute-via-grok
+      backend: grok
       model_requested: "grok-4.7-high"
       model_resolved: "Grok 4.7 256K High"
       effort: "high"
@@ -1482,7 +1482,7 @@ execution:
   progress_pct: 50
   steps_done: 1
   steps_total: 2
-  last_skill: execute-via-cursor
+  last_skill: execute-via-grok
   started_at: "2026-04-01T00:00:00Z"
   updated_at: "2026-04-01T02:00:00Z"
   completed_at: null
@@ -1495,13 +1495,13 @@ custom_key: "review-keep"
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | top | session | 2 | - | ${EM} | - | top@session |
 
 ## Execution log
 
 - **Overall:** partial ${EM} 50% (1/2)
-- **Last skill:** execute-via-cursor
+- **Last skill:** execute-via-grok
 - **Updated:** 2026-04-01T02:00:00Z
 
 | ID | Status | Notes |
@@ -1509,9 +1509,9 @@ $MAP_TABLE
 | S1 | ${s1} | |
 ${s2cell}
 
-### Run 2026-04-01T02:00:00Z (execute-via-cursor)
+### Run 2026-04-01T02:00:00Z (execute-via-grok)
 - Outcome: partial
-- Run: backend=cursor model=grok-4.7-high${AR}Grok 4.7 256K High effort=high findings=0 fix_loops=0 fallback=none (2026-04-01T00:00:00Z${AR}2026-04-01T02:00:00Z)
+- Run: backend=grok model=grok-4.7-high${AR}Grok 4.7 256K High effort=high findings=0 fix_loops=0 fallback=none (2026-04-01T00:00:00Z${AR}2026-04-01T02:00:00Z)
 - Notes: prior
 
 ## Files to modify/create
@@ -1551,7 +1551,7 @@ assert_file_has "review pass with ID run line" "$work/review-pass-id.md" \
   "- Run: runner=top@session findings=0"
 assert_file_has "review pass with ID notes" "$work/review-pass-id.md" "- Notes: review=top@session clean"
 assert_file_has "review pass with ID keeps prior stanza" "$work/review-pass-id.md" \
-  "### Run 2026-04-01T02:00:00Z (execute-via-cursor)"
+  "### Run 2026-04-01T02:00:00Z (execute-via-grok)"
 assert_count "review pass with ID runs count unchanged" "$work/review-pass-id.md" '^    - skill:' 1
 assert_file_lacks "review pass with ID adds no review run" "$work/review-pass-id.md" "    - skill: review"
 runs_after=$(extract_runs "$work/review-pass-id.md")
@@ -1624,7 +1624,7 @@ execution:
   progress_pct: 0
   steps_done: 0
   steps_total: 4
-  last_skill: execute-via-cursor
+  last_skill: execute-via-grok
   started_at: "2026-04-01T00:00:00Z"
   updated_at: "2026-04-01T02:00:00Z"
   completed_at: null
@@ -1638,8 +1638,8 @@ custom_key: "refuse-keep"
 
 $MAP_TABLE
 | Sexec | execute | session | 1 | - | ${EM} | - | top@session |
-| Sdel | top | delegate:cursor | 1 | - | ${EM} | - | top@devin-fusion |
-| Sfiles | top | session | 1 | - | \`a.sh\` | - | top@cursor-ask |
+| Sdel | top | delegate:grok | 1 | - | ${EM} | - | top@devin-fusion |
+| Sfiles | top | session | 1 | - | \`a.sh\` | - | top@grok-ask |
 | Smid | top | session | 1 | - | ${EM} | - | mid |
 
 ## Execution log
@@ -1666,7 +1666,7 @@ run_cmd "$BASH" "$SCRIPT" review "$work/review-refuse.md" Sdel \
 assert_rc "review delegate exits 3" 3
 assert_stderr_has "review delegate reason" "REFUSE: Sdel: Runner is not session"
 run_cmd "$BASH" "$SCRIPT" review "$work/review-refuse.md" Sfiles \
-  --outcome pass --runner top@cursor-ask --findings 0 --now "$review_now"
+  --outcome pass --runner top@grok-ask --findings 0 --now "$review_now"
 assert_rc "review files row exits 3" 3
 assert_stderr_has "review files row reason" "REFUSE: Sfiles: Files is not"
 run_cmd "$BASH" "$SCRIPT" review "$work/review-refuse.md" Smid \
@@ -1730,7 +1730,7 @@ execution:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | top | session | 1 | - | — | — | top@session |
 | S2 | mid | subagent | 1 | - | `a.sh` | `true` | mid |
-| S3 | mid | delegate:cursor | 1 | - | `b.sh` | `true` | mid |
+| S3 | mid | delegate:grok | 1 | - | `b.sh` | `true` | mid |
 | S4 | mid | subagent | 2 | S3 | `c.sh` | `true` | mid |
 
 ## Execution log
@@ -1792,7 +1792,7 @@ execution:
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | top | session | 1 | - | — | — | top@session |
-| S2 | mid | delegate:cursor | 1 | S9 | `a.sh` | `true` | mid |
+| S2 | mid | delegate:grok | 1 | S9 | `a.sh` | `true` | mid |
 | S3 | mid | subagent | 2 | - | `b.sh` | `true` | mid |
 EOF
 run_cmd "$BASH" "$SCRIPT" rows --lint "$work/lint-ok.md"
@@ -1811,7 +1811,7 @@ execution:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | top | session | 1 | - | — | — | top@session |
 | S2 | mid | subagent | 1 | - | `a.sh` | — | mid |
-| S3 | mid | delegate:cursor | 1 | - | `a.sh` | `true` | mid |
+| S3 | mid | delegate:grok | 1 | - | `a.sh` | `true` | mid |
 EOF
 run_cmd "$BASH" "$SCRIPT" rows --lint "$work/lint-bad.md"
 assert_rc "lint refuses missing acceptance and overlap" 3
@@ -1833,7 +1833,7 @@ cat >"$work/lint-legacy.md" <<'EOF'
 | ID | Step summary | Tier | Wave | Depends on | Notes (runner · acceptance) |
 | --- | --- | --- | --- | --- | --- |
 | S1 | review | opus | 1 | — | session · top work |
-| S2 | edit | haiku | 1 | — | delegate:cursor · `true` |
+| S2 | edit | haiku | 1 | — | delegate:grok · `true` |
 EOF
 run_cmd "$BASH" "$SCRIPT" rows --lint "$work/lint-legacy.md"
 assert_rc "lint refuses a legacy map" 3
@@ -1853,7 +1853,7 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | execute | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | mid | subagent | 1 | - | \`b.sh\` | \`true\` | mid |
 
 ## Execution log
@@ -1872,7 +1872,7 @@ assert_file_has "batch --skipped does not downgrade done" "$work/skip-batch.md" 
 assert_file_has "batch --skipped writes the note" "$work/skip-batch.md" "| S2 | skipped | out of step-scope (dispatch via delegate) |"
 
 term_base "$work/defer.md"
-run_cmd "$BASH" "$SCRIPT" rows "$work/defer.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/defer.md" grok
 printf '%s\n' "$LAST_OUT" >"$work/defer-rows.json"
 run_cmd "$BASH" "$SCRIPT" start "$work/defer.md" execute-plan "$work/defer-rows.json" --now 2026-04-01T00:00:00Z
 run_cmd "$BASH" "$SCRIPT" terminal "$work/defer.md" execute-plan "$work/defer-rows.json" \
@@ -1903,7 +1903,7 @@ fi
 
 # terminal with no implementer Task: `none` is accepted for claude-code
 term_base "$work/none.md"
-run_cmd "$BASH" "$SCRIPT" rows "$work/none.md" cursor
+run_cmd "$BASH" "$SCRIPT" rows "$work/none.md" grok
 printf '%s\n' "$LAST_OUT" >"$work/none-rows.json"
 run_cmd "$BASH" "$SCRIPT" start "$work/none.md" execute-plan "$work/none-rows.json" --now 2026-04-01T00:00:00Z
 run_cmd "$BASH" "$SCRIPT" terminal "$work/none.md" execute-plan "$work/none-rows.json" \
@@ -1950,7 +1950,7 @@ execution:
 
 $MAP_TABLE
 | S1 | mid | subagent | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | mid | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S2 | mid | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | mid | subagent | 2 | S2 | \`c.sh\` | \`true\` | mid |
 
 ## Execution log
@@ -2025,7 +2025,7 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | mid | delegate:cursor | 1 | - | \`a.sh\` | \`true\` | mid |
+| S1 | mid | delegate:grok | 1 | - | \`a.sh\` | \`true\` | mid |
 | S2 | mid | subagent | 2 | S1 | \`b.sh\` | \`true\` | mid |
 | S3 | mid | subagent | 1 | - | \`c.sh\` | \`true\` | mid |
 | S4 | mid | subagent | 3 | S2 | \`d.sh\` | \`true\` | mid |
@@ -2069,7 +2069,7 @@ assert_file_has "fail terminal marks the unblocked row failed" "$work/tcc-chain-
 assert_file_has "fail terminal leaves the blocked S2 pending" "$work/tcc-chain-fail.md" "| S2 | pending |"
 assert_file_has "fail terminal leaves the indirect S4 pending" "$work/tcc-chain-fail.md" "| S4 | pending |"
 
-# mixed-runner resume loop: claude-code defers a delegate row, cursor runs it, claude-code resumes the blocked rows
+# mixed-runner resume loop: claude-code defers a delegate row, grok runs it, claude-code resumes the blocked rows
 write_stamped "$work/mixed.md" <<EOF2
 ---
 created_at: "2026-01-01T00:00:00Z"
@@ -2084,7 +2084,7 @@ execution:
 | ID | Step summary | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | first local step | mid | subagent | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | delegated step | mid | delegate:cursor | 1 | - | \`b.sh\` | \`true\` | mid |
+| S2 | delegated step | mid | delegate:grok | 1 | - | \`b.sh\` | \`true\` | mid |
 | S3 | local step after delegate | mid | subagent | 2 | S2 | \`c.sh\` | \`true\` | mid |
 | S4 | session closer | top | session | 3 | S1,S2,S3 | — | — | top@claude-task |
 
@@ -2110,18 +2110,18 @@ assert_rc "mixed pass 1 deferred terminal exits 0" 0
 assert_file_has "mixed pass 1 status partial" "$work/mixed.md" "  status: partial"
 assert_lock_ok "lock ok after mixed pass 1" "$work/mixed.md"
 
-# pass 2: cursor takes the delegate row
-run_cmd "$BASH" "$SCRIPT" rows "$work/mixed.md" cursor
+# pass 2: grok takes the delegate row
+run_cmd "$BASH" "$SCRIPT" rows "$work/mixed.md" grok
 assert_rc "mixed pass 2 rows exits 0" 0
 assert_jq "mixed pass 2 selects only S2" '[.selected[].id] == ["S2"]'
 printf '%s\n' "$LAST_OUT" >"$work/mixed-rows2.json"
-run_cmd "$BASH" "$SCRIPT" start "$work/mixed.md" execute-via-cursor "$work/mixed-rows2.json" --now 2026-04-02T00:00:00Z
+run_cmd "$BASH" "$SCRIPT" start "$work/mixed.md" execute-via-grok "$work/mixed-rows2.json" --now 2026-04-02T00:00:00Z
 assert_rc "mixed pass 2 start exits 0" 0
-run_cmd "$BASH" "$SCRIPT" terminal "$work/mixed.md" execute-via-cursor "$work/mixed-rows2.json" \
-  --outcome pass --backend cursor --model-requested composer-2.5 \
+run_cmd "$BASH" "$SCRIPT" terminal "$work/mixed.md" execute-via-grok "$work/mixed-rows2.json" \
+  --outcome pass --backend grok --model-requested composer-2.5 \
   --model-resolved "Composer 2.5" --effort default --findings 0 --fix-loops 0 \
   --fallback null --started 2026-04-02T00:00:00Z --done S2 --now 2026-04-02T01:00:00Z
-assert_rc "mixed pass 2 cursor terminal exits 0" 0
+assert_rc "mixed pass 2 grok terminal exits 0" 0
 assert_file_has "mixed pass 2 status partial" "$work/mixed.md" "  status: partial"
 assert_file_has "mixed pass 2 marks S2 done" "$work/mixed.md" "| S2 | done |"
 assert_lock_ok "lock ok after mixed pass 2" "$work/mixed.md"
@@ -2334,7 +2334,7 @@ execution:
 
 | ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | execute | delegate:cursor | 1 | - | `a.sh` | `true` | top@codex-review |
+| S1 | execute | delegate:grok | 1 | - | `a.sh` | `true` | top@codex-review |
 EOF
 run_cmd "$BASH" "$SCRIPT" rows --lint "$work/unknown-review.md"
 assert_rc "unknown top@codex-review lint exits 3" 3
@@ -2430,7 +2430,7 @@ assert_stdout "malformed override lock returns ok" "ok"
 # --- disabled tools (S1) ---
 
 cat >"$work/tiers-disabled.json" <<'EOF'
-{"tools":{"devin":{"enabled":false},"cursor":{"enabled":false}}}
+{"tools":{"devin":{"enabled":false},"grok":{"enabled":false}}}
 EOF
 
 write_stamped "$work/dis-devin.md" <<EOF
@@ -2469,8 +2469,8 @@ execution:
 
 $MAP_TABLE
 | S1 | execute | delegate:devin | 1 | - | \`a.sh\` | \`true\` | mid |
-| S2 | mid | subagent | 1 | - | \`b.sh\` | \`true\` | top@cursor-ask |
-| S3 | mid | subagent | 1 | - | \`c.sh\` | \`true\` | top@cursor-ask |
+| S2 | mid | subagent | 1 | - | \`b.sh\` | \`true\` | top@grok-ask |
+| S3 | mid | subagent | 1 | - | \`c.sh\` | \`true\` | top@grok-ask |
 | S4 | execute | delegate:agy | 1 | - | \`d.sh\` | \`true\` | top@claude-headless |
 | S5 | top | session | 2 | - | — | — | top@session |
 EOF
@@ -2487,12 +2487,12 @@ rm -f "$cache_log"
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$cache_fix/plan-status.sh" rows --lint "$work/dis-lint.md"
 assert_rc "lint flags disabled runner and review" 3
 assert_stderr_has "lint flags disabled Runner S1" "REFUSE: S1: Runner delegate:devin is disabled"
-assert_stderr_has "lint flags disabled Review S2" "REFUSE: S2: Review top@cursor-ask is disabled (cursor)"
-assert_stderr_has "lint flags disabled Review S3" "REFUSE: S3: Review top@cursor-ask is disabled (cursor)"
-if [[ "$(grep -cx 'cursor-ask' "$cache_log")" == 1 ]]; then
-  pass "lint looks up shared top@cursor-ask review once (cached)"
+assert_stderr_has "lint flags disabled Review S2" "REFUSE: S2: Review top@grok-ask is disabled (grok)"
+assert_stderr_has "lint flags disabled Review S3" "REFUSE: S3: Review top@grok-ask is disabled (grok)"
+if [[ "$(grep -cx 'grok-ask' "$cache_log")" == 1 ]]; then
+  pass "lint looks up shared top@grok-ask review once (cached)"
 else
-  fail "lint looks up shared top@cursor-ask review once (cached): $(cat "$cache_log")"
+  fail "lint looks up shared top@grok-ask review once (cached): $(cat "$cache_log")"
 fi
 if [[ "$LAST_ERR" != *"REFUSE: S4:"* && "$LAST_ERR" != *"REFUSE: S5:"* ]]; then
   pass "lint does not flag enabled top@claude-headless or top@session"
@@ -2514,7 +2514,7 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:devin | 1 | - | \`a.sh\` | \`true\` | top@cursor-ask |
+| S1 | execute | delegate:devin | 1 | - | \`a.sh\` | \`true\` | top@grok-ask |
 | S2 | execute | delegate:agy | 1 | - | \`b.sh\` | \`true\` | top@claude-headless |
 
 ## Execution log
@@ -2542,7 +2542,7 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | execute | delegate:devin | 1 | - | \`a.sh\` | \`true\` | top@cursor-ask |
+| S1 | execute | delegate:devin | 1 | - | \`a.sh\` | \`true\` | top@grok-ask |
 
 ## Execution log
 
@@ -2553,7 +2553,7 @@ EOF
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$SCRIPT" rows --lint "$work/dis-pending-lint.md"
 assert_rc "lint still flags pending row with disabled runner and review" 3
 assert_stderr_has "lint flags pending disabled Runner" "REFUSE: S1: Runner delegate:devin is disabled"
-assert_stderr_has "lint flags pending disabled Review" "REFUSE: S1: Review top@cursor-ask is disabled (cursor)"
+assert_stderr_has "lint flags pending disabled Review" "REFUSE: S1: Review top@grok-ask is disabled (grok)"
 
 write_stamped "$work/dis-cc-review.md" <<EOF
 ---
@@ -2569,8 +2569,8 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | mid | subagent | 1 | - | \`a.sh\` | \`true\` | top@cursor-ask |
-| S2 | mid | subagent | 2 | - | \`b.sh\` | \`true\` | top@cursor-ask |
+| S1 | mid | subagent | 1 | - | \`a.sh\` | \`true\` | top@grok-ask |
+| S2 | mid | subagent | 2 | - | \`b.sh\` | \`true\` | top@grok-ask |
 | S3 | mid | subagent | 3 | - | \`c.sh\` | \`true\` | top@claude-headless |
 | S4 | top | session | 4 | - | — | — | top@session |
 | S5 | execute | delegate:devin | 1 | - | \`d.sh\` | \`true\` | top@devin-fusion |
@@ -2579,12 +2579,12 @@ rm -f "$cache_log"
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$cache_fix/plan-status.sh" rows "$work/dis-cc-review.md" claude-code
 assert_rc "claude-code rows refuses selected subagent with disabled review" 3
 assert_stdout_empty "claude-code disabled review no stdout"
-assert_stderr_has "claude-code disabled review reason S1" "REFUSE: S1: Review top@cursor-ask is disabled (cursor)"
-assert_stderr_has "claude-code disabled review reason S2" "REFUSE: S2: Review top@cursor-ask is disabled (cursor)"
-if [[ "$(grep -cx 'cursor-ask' "$cache_log")" == 1 ]]; then
-  pass "claude-code rows looks up shared top@cursor-ask review once (cached)"
+assert_stderr_has "claude-code disabled review reason S1" "REFUSE: S1: Review top@grok-ask is disabled (grok)"
+assert_stderr_has "claude-code disabled review reason S2" "REFUSE: S2: Review top@grok-ask is disabled (grok)"
+if [[ "$(grep -cx 'grok-ask' "$cache_log")" == 1 ]]; then
+  pass "claude-code rows looks up shared top@grok-ask review once (cached)"
 else
-  fail "claude-code rows looks up shared top@cursor-ask review once (cached): $(cat "$cache_log")"
+  fail "claude-code rows looks up shared top@grok-ask review once (cached): $(cat "$cache_log")"
 fi
 if [[ "$LAST_ERR" != *"REFUSE: S3:"* && "$LAST_ERR" != *"REFUSE: S4:"* && "$LAST_ERR" != *"REFUSE: S5:"* ]]; then
   pass "claude-code rows ignores enabled/session/skipped-delegate reviews"
@@ -2593,16 +2593,16 @@ else
 fi
 
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$SCRIPT" rows "$work/dis-cc-review.md" claude-code S3 S4
-assert_rc "claude-code rows allows top@claude-headless and top@session when cursor/devin disabled" 0
+assert_rc "claude-code rows allows top@claude-headless and top@session when grok/devin disabled" 0
 assert_jq "claude-code rows selects S3 and S4" '[.selected[].id] == ["S3","S4"]'
 
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$SCRIPT" rows "$work/dis-done-lint.md" agy
-assert_rc "enabled backend agy with top@claude-headless passes while cursor/devin disabled" 0
+assert_rc "enabled backend agy with top@claude-headless passes while grok/devin disabled" 0
 assert_jq "enabled backend agy selects S2" '[.selected[].id] == ["S2"]'
 
 # Mixed-case reviewRunners key in user override on a disabled tool is still refused.
 cat >"$work/tiers-mixed-runner.json" <<'EOF'
-{"tools":{"cursor":{"enabled":false,"reviewRunners":{"Cursor-Custom":{"runner":"cursor-agent","args":["--mode=ask"]}}}}}
+{"tools":{"grok":{"enabled":false,"reviewRunners":{"Grok-Custom":{"runner":"grok","args":["--permission-mode","plan"]}}}}}
 EOF
 write_stamped "$work/dis-mixed-runner.md" <<EOF
 ---
@@ -2618,14 +2618,14 @@ execution:
 ## Execution map
 
 $MAP_TABLE
-| S1 | mid | subagent | 1 | - | \`a.sh\` | \`true\` | top@Cursor-Custom |
+| S1 | mid | subagent | 1 | - | \`a.sh\` | \`true\` | top@Grok-Custom |
 EOF
 run_cmd env NNG_KIT_TIERS="$work/tiers-mixed-runner.json" "$BASH" "$SCRIPT" rows --lint "$work/dis-mixed-runner.md"
 assert_rc "lint refuses mixed-case reviewRunners key on disabled tool" 3
-assert_stderr_has "lint mixed-case reviewRunners reason" "REFUSE: S1: Review top@cursor-custom is disabled (cursor)"
+assert_stderr_has "lint mixed-case reviewRunners reason" "REFUSE: S1: Review top@grok-custom is disabled (grok)"
 run_cmd env NNG_KIT_TIERS="$work/tiers-mixed-runner.json" "$BASH" "$SCRIPT" rows "$work/dis-mixed-runner.md" claude-code
 assert_rc "rows refuses mixed-case reviewRunners key on disabled tool" 3
-assert_stderr_has "rows mixed-case reviewRunners reason" "REFUSE: S1: Review top@cursor-custom is disabled (cursor)"
+assert_stderr_has "rows mixed-case reviewRunners reason" "REFUSE: S1: Review top@grok-custom is disabled (grok)"
 
 # In-flight start/batch/terminal/review stay open when backend is later disabled.
 write_stamped "$work/dis-inflight.md" <<EOF

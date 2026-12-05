@@ -21,7 +21,7 @@ export type TimelineEntry = {
 
 export type KindCounts = Record<TimelineKind, number>
 
-export type Backend = 'cursor' | 'agy' | 'devin'
+export type Backend = 'grok' | 'agy' | 'devin'
 
 export type Run = {
   n: number
@@ -56,7 +56,7 @@ export type Run = {
   // New events per poll, oldest first, for the activity sparkline.
   spark: number[]
   // Wall-clock time (epoch ms) of the newest stream event carrying one
-  // (Cursor's `timestamp_ms`); null for streams without timestamps.
+  // (Grok's `timestamp_ms`); null for streams without timestamps.
   lastEventAt: number | null
   // When the run ended: the `.exit` file's mtime, once it exists.
   endedAt: number | null

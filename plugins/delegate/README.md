@@ -3,8 +3,8 @@
 Delegate fleet plan implementation to a headless coding CLI while Claude Code
 stays in charge of the gates. Three execute skills share one flow:
 
-- `/delegate:execute-via-cursor` runs the plan with Cursor's headless CLI
-  (`agent`).
+- `/delegate:execute-via-grok` runs the plan with Grok Build's headless CLI
+  (`grok`).
 - `/delegate:execute-via-agy` runs the plan with Google's Antigravity CLI
   (`agy`).
 - `/delegate:execute-via-devin` runs the plan with the Devin CLI (`devin`).
@@ -29,9 +29,10 @@ A delegate FAIL rollback resets to the latest checkpoint.
 Install and sign in to the CLI for the backend you use. Each skill needs only
 its own CLI.
 
-### `/delegate:execute-via-cursor`
+### `/delegate:execute-via-grok`
 
-- Cursor CLI (`agent`), installed and signed in.
+- Grok Build CLI (`grok`), installed and
+  signed in (`grok login`).
 
 ### `/delegate:execute-via-agy`
 
@@ -56,8 +57,8 @@ its own CLI.
 
 ## Platform
 
-These skills are Claude Code only. They are not exposed to Cursor, Devin, or
-Windsurf by the installer; Cursor's "Include Third-Party Plugins" import can
+These skills are Claude Code only. They are not exposed to Grok Build, Devin, or
+Windsurf by the installer; Grok Build's "Include Third-Party Plugins" import can
 still list them from the Claude Code plugin set, so each skill runs a host gate
 (`$CLAUDECODE` must be `1`) as its first preflight step and refuses outside
 Claude Code.
@@ -105,7 +106,7 @@ before writing `.claude/tmp` files or guard snapshots; see
 reviews.)
 
 **Row routing (`plan-status.sh rows`):** Only rows whose `Runner` is
-`delegate:<backend>` for the active skill (`delegate:cursor`, `delegate:agy`, or
+`delegate:<backend>` for the active skill (`delegate:grok`, `delegate:agy`, or
 `delegate:devin`) are selected. **Refuse:** a plan with no Execution map, or a
 map with no Runner column; an alias tier (`opus`, `sonnet`, `auto`, `haiku`);
 a **top** row on
@@ -118,7 +119,7 @@ Also refuses rows routed to a foreign runner (when step-scope names that ID).
 `launch_tier` is the strongest tier among the
 selected rows (`low` < `execute` < `mid`). Launch model comes from
 `model-tiers.md` for that tier unless the JSON has `router: true` (every
-selected row is `Model: auto` on Cursor `delegate:cursor`) → pass `--model auto`
+selected row is `Model: auto` on Grok Build `delegate:grok`) → pass `--model auto`
 and record `auto(router)`.
 
 **Lifecycle commands on the same script.** `rows <plan> claude-code` selects
@@ -205,8 +206,8 @@ missing registry is `REFUSE:` exit 3. `vendor-skills.sh --neutral` vendors
 pins and stamps `tiers=neutral`; `--check` honours the stamp.
 
 **Default host.** The top-level `host` key picks the default tool; a
-one-line override `{"host":"cursor"}` (or `"devin"`) in the user file
-switches it. On the Cursor and Devin hosts the default review runner is
+one-line override `{"host":"grok"}` (or `"devin"`) in the user file
+switches it. On the Grok Build and Devin hosts the default review runner is
 `top@claude-headless` — Claude Code in print mode (`claude -p` with
 `--permission-mode plan`, read-only tools and `--strict-mcp-config`), under
 the same git guard and verdict contract as the other external runners.
@@ -247,7 +248,7 @@ Verification itself (the host verify script does). Reviewers:
 - `top@devin-fusion` — Devin `top-review` pin (Neon, then Fusion),
   `devin --model <pin> --permission-mode auto
   --respect-workspace-trust=false --print=…`. Fusion runs only here.
-- `top@cursor-ask` — Cursor `agent -p --mode=ask`.
+- `top@grok-ask` — Grok Build (formerly Cursor) `grok -p --permission-mode plan`.
 - `top@agy-plan` — Antigravity `agy --mode plan`.
 - `mid` — a read-only `Task(model: "sonnet")`.
 - `none` — no review; clean only when the verify script says PASS and the scope
@@ -277,7 +278,7 @@ With an ID it marks that final `top` row done on PASS (failed otherwise) via
 `exec-observe` is optional. It renders a live side pane for a delegated run:
 status, counters, the current tool, and the timeline. It reads the run files
 below and never feeds them into model context. Without it, the skills still
-run and report normally. Cursor and Antigravity runs stream live; a Devin run
+run and report normally. Grok Build and Antigravity runs stream live; a Devin run
 shows its summary when the run ends.
 
 ## Run records
@@ -294,7 +295,7 @@ Compare models across plans by counting findings per run in these records.
 ## Run-file contract
 
 All run files live under the repo's `.claude/tmp/` directory. `<backend>` is
-`cursor`, `agy`, or `devin`; review files use `<rid>` (`<backend>-<k>` for
+`grok`, `agy`, or `devin`; review files use `<rid>` (`<backend>-<k>` for
 batch reviews, `final-<k>` for `/delegate:review`).
 
 | File | Purpose |
@@ -305,7 +306,7 @@ batch reviews, `final-<k>` for `/delegate:review`).
 | `.claude/tmp/exec-<backend>-rows.json` | Selected map rows from `plan-status.sh rows` (written in Step 4) |
 | `.claude/tmp/exec-<backend>-verify.txt` | Verification commands for `delegate-verify.sh` |
 | `.claude/tmp/exec-<backend>-verify.out` | Verify script output (the verifier summary) |
-| `.claude/tmp/exec-run-<backend>-<n>.ndjson` | Run event stream (stdout) for `cursor` and `agy` |
+| `.claude/tmp/exec-run-<backend>-<n>.ndjson` | Run event stream (stdout) for `grok` and `agy` |
 | `.claude/tmp/exec-run-devin-<n>.json` | Devin conversation export |
 | `.claude/tmp/exec-run-devin-<n>.out` | Devin stdout |
 | `.claude/tmp/exec-run-<backend>-<n>.err` | Run stderr |
@@ -321,17 +322,17 @@ batch reviews, `final-<k>` for `/delegate:review`).
 ## Data egress and trust
 
 Running a backend sends repository contents and the `.claude/tmp` brief to that
-vendor: Cursor for `execute-via-cursor`, Google for `execute-via-agy`, or
+vendor: Grok Build for `execute-via-grok`, Google for `execute-via-agy`, or
 Cognition for `execute-via-devin`, under your active sign-in. Briefs quote only
 plan text and file paths. They never include secrets or `.env` contents. Review
 the plan and the repo before you delegate it.
 
-An external review runner (`top@devin-fusion`, `top@cursor-ask`,
+An external review runner (`top@devin-fusion`, `top@grok-ask`,
 `top@agy-plan`) receives the same kind of payload — the plan text and the
 diff — from the same vendor as that backend's execution.
 
 **Headless runs are unattended.** The default (non-`safe`) path auto-approves
-every tool the backend calls: Cursor `--sandbox enabled --trust` auto-approves
+every tool the backend calls: Grok Build `--sandbox enabled --trust` auto-approves
 within its sandbox, which rejects network-classified commands and writes
 outside the workspace (not `--force`; `DELEGATE_SANDBOX=off` restores the
 previous `--force` argv), Antigravity `--dangerously-skip-permissions`, Devin
@@ -350,7 +351,7 @@ abort).
 
 Read [Data egress and trust](#data-egress-and-trust) first. This section
 covers what a delegate can reach and what the kit does and does not limit.
-It reduces exposure; only Cursor execute runs are sandboxed.
+It reduces exposure; only Grok Build execute runs are sandboxed.
 
 **What a delegate can reach.** Headless runs use the flags above, so a
 backend (and any review runner) can use:
@@ -361,22 +362,24 @@ backend (and any review runner) can use:
   and `~/.aws`, and CLI logins held in the macOS keychain;
 - the network.
 
-The Cursor sandbox narrows that reach for `execute-via-cursor` runs only. It
-blocks writes outside the workspace (including `$HOME`), writes under
+The Grok Build (formerly Cursor) sandbox narrows that reach for
+`execute-via-grok` runs only. It blocks writes outside the workspace
+(including `$HOME`; temp directories stay writable), writes under
 `.git/hooks/` (a test suite that builds temp git repos with hooks outside
 the workspace fails), and network-classified commands such as
-`curl https://…`, which are rejected before they run. It does **not** block
-reads outside the workspace, `git commit` inside it, or ssh egress —
-`git fetch` over ssh works, and the sandbox does not stop a push either:
-the brief forbids it, and the launcher's clean env drops `SSH_AUTH_SOCK`,
+`curl https://…`, which are rejected before they run (re-verified on Grok
+2.0.9 for writes only). It does **not** block reads outside the workspace or
+ssh egress — `git fetch` over ssh works. The launcher's `--deny` rules
+refuse `git commit`, `git push` and reads of `~/.ssh`, `~/.aws` and
+`~/.config/gh` in both sandboxed and `DELEGATE_SANDBOX=off` runs; beyond
+that the brief forbids a push, and the launcher's clean env drops `SSH_AUTH_SOCK`,
 which does not help when the user's ssh config names an agent
-(`IdentityAgent`). Cursor
-`permissions.deny` rules are not honoured in headless runs (neither under
-`--sandbox` nor `--force`), and neither did an interactive session (tested
-2026-11-15, also with the broader spellings `Shell(git)`, `Shell(cat)` and an
-absolute `Read(...)` path, and with other Cursor hooks off): `git commit`, a
-shell `cat` and the Read tool on a denied path all ran without a prompt.
-Treat Cursor's deny list as unenforced; the sandbox is the only guard. Tasks
+(`IdentityAgent`). Grok Build ignores the old Cursor
+`~/.cursor/cli-config.json` `permissions.deny`, and enforces config-file deny
+rules only from `~/.grok/config.toml` (not `managed_config.toml` or
+`requirements.toml`; tested on 2.0.9), so the launcher passes its own list as
+`--deny` flags, which hold under both `--sandbox enabled` and
+`--always-approve`. Anything not on that list relies on the sandbox. Tasks
 needing HTTPS or writes outside the workspace → `DELEGATE_SANDBOX=off`.
 
 Devin and agy runs are not sandboxed; the list above applies in full.
@@ -406,14 +409,14 @@ only. The allowlist is:
   `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO`), needed behind a proxy or a
   TLS-inspecting CA; their values can embed proxy credentials, so `--print`
   never shows them;
-- the tool's registry `authEnv` (`CURSOR_API_KEY` for Cursor; empty for
+- the tool's registry `authEnv` (`CURSOR_API_KEY`, `XAI_API_KEY` and `GROK_HOME` for Grok Build; empty for
   agy, Devin and Claude Code; a review runner's tool is the one whose
   `reviewRunners` lists it), read through `tiers.sh authenv` and merged with your `tiers.json` override
   (`$NNG_KIT_TIERS`, else `${XDG_CONFIG_HOME:-~/.config}/nng-kit/tiers.json`);
 - any names in `DELEGATE_ENV_ALLOW`.
 
 Only names that are set in your shell are passed. `--print` shows names
-only (`NAME=<set>`), never values, so run logs cannot leak a token. Cursor,
+only (`NAME=<set>`), never values, so run logs cannot leak a token. Grok Build,
 agy, Devin and the headless Claude reviewer all authenticated under this
 list from `$HOME` state or the keychain, with no extra variable.
 
@@ -422,8 +425,11 @@ list from `$HOME` state or the keychain, with no extra variable.
 (`--strict-mcp-config` and no `--mcp-config`). The others cannot disable MCP
 per run and inherit the MCP servers you have configured:
 
-- Cursor (`agent`; execute and `cursor-ask`): `~/.cursor/mcp.json` and the
-  project's `.cursor/mcp.json`, for servers you have approved.
+- Grok Build (`grok`, formerly Cursor; execute and `grok-ask`):
+  `[mcp_servers]` in `~/.grok/config.toml` and the project's
+  `.grok/config.toml`, plus its compat sources unless turned off
+  (`~/.claude.json`, `~/.cursor/mcp.json`, the project's `.cursor/mcp.json`
+  and `.mcp.json`).
 - Devin (execute and `devin-fusion`): `~/.config/devin/mcp_config.json`, the
   project's `.devin/mcp_config*.json`, marketplace plugins and other tools'
   configs. A temporary `--config` does not hide them.
@@ -433,15 +439,17 @@ per run and inherit the MCP servers you have configured:
 
 **What neither protects.**
 
-- Credential files under `$HOME` and keychain-backed logins. The Cursor
-  sandbox does not hide paths: reads outside the workspace still work.
+- Credential files under `$HOME` and keychain-backed logins. The Grok
+  sandbox does not hide paths: reads outside the workspace still work. The
+  launcher's `--deny` list blocks reads of `~/.ssh`, `~/.aws` and
+  `~/.config/gh` (and `git commit` / `git push`), nothing more.
 - The flags listed under
   [Data egress and trust](#data-egress-and-trust). The review runners are
-  read-only by mode, not by sandbox: Cursor `--mode=ask` still passes
-  `--trust`, agy runs `--mode plan`, Devin Fusion runs
+  read-only by mode, not by sandbox: Grok `--permission-mode plan` still
+  passes `--trust`, agy runs `--mode plan`, Devin Fusion runs
   `--permission-mode auto` with workspace trust off, and the Claude reviewer
   keeps a `Bash` tool in plan mode.
-- Network access. The Cursor sandbox rejects network-classified commands
+- Network access. The Grok Build sandbox rejects network-classified commands
   such as `curl https://…`, but ssh egress works inside it, so
   `git fetch`/`push` over ssh are not reliably blocked; agy, Devin and the
   review runners are unrestricted.
@@ -452,10 +460,10 @@ per run and inherit the MCP servers you have configured:
   environment. The same applies to the SSH agent socket (`SSH_AUTH_SOCK`)
   and keys under `~/.ssh`.
 
-Sandboxing is now partly in place: Cursor execute runs are sandboxed by
+Sandboxing is now partly in place: Grok Build execute runs are sandboxed by
 default (`--sandbox enabled`; `DELEGATE_SANDBOX=off` opts out). Not covered:
-agy and Devin runs, the review runners, `git commit` and ssh egress under
-the Cursor sandbox, and a verdict gap — a run whose commands the sandbox
+agy and Devin runs, the review runners, ssh egress under the Grok sandbox,
+and a verdict gap — a run whose commands the sandbox
 refused still exits 0 and `delegate-verdict.sh` classifies it `ok:true`
 (the refusal is visible only as a `result.rejected` tool call in the
 NDJSON). Worktree isolation for parallel runs stays open.
@@ -491,12 +499,12 @@ tags can move.
 - An `authEnv` entry in your `tiers.json` override also widens the
   allowlist for that tool. Entries are validated the same way.
 - `DELEGATE_MCP=1` re-enables MCP on the headless Claude reviewer only. It
-  has no effect on Cursor, agy or Devin.
-- `DELEGATE_SANDBOX=off` restores the pre-sandbox Cursor argv (`--force`,
-  no `--sandbox`) for runs that need network access or writes outside the
+  has no effect on Grok Build, agy or Devin.
+- `DELEGATE_SANDBOX=off` restores the unsandboxed Grok Build argv
+  (`--always-approve`, no `--sandbox`; the `--deny` list stays) for runs that need network access or writes outside the
   workspace. `on` (or unset) is the default; any other value is a usage
   error (exit 2). The launcher validates it for every backend but it changes
-  only the Cursor argv — Devin and agy are unaffected.
+  only the Grok Build argv — Devin and agy are unaffected.
 
 ## Long runs
 
@@ -508,7 +516,7 @@ Long or unattended runs default to Claude Code background sessions:
 - Never run `/loop` or other self-rescheduling commands inside a background session; they keep a paid worker alive indefinitely.
 - tmux stays the fallback for CLIs that must outlive the Claude install or when the daemon misbehaves: `safe` / `no-force` prints the command; run it inside a user-started tmux session.
 
-Spend caps are manual: before a long delegate wave, check the Cursor on-demand limit and the Devin extra-usage cap in their dashboards/settings.
+Spend caps are manual: before a long delegate wave, check the Grok Build on-demand limit and the Devin extra-usage cap in their dashboards/settings.
 
 ## Parallel runs
 

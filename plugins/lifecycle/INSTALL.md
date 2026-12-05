@@ -13,7 +13,7 @@ claude plugin install relay@nng-kit
 Optional, local only:
 
 ```bash
-# Headless CLI delegation (Cursor agent, Antigravity agy, Devin CLI)
+# Headless CLI delegation (Grok Build grok, Antigravity agy, Devin CLI)
 claude plugin install delegate@nng-kit
 
 # Live /exec side pane and /exec history for delegate runs
@@ -34,9 +34,9 @@ Per-repo alternative (also required for Claude Code Cloud sessions), in `.claude
 }
 ```
 
-Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-cursor`, …
+Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-grok`, …
 
-- **`delegate` prerequisites** (Claude Code only): install and sign in to only the CLI(s) you use — Cursor `agent`, Antigravity `agy`, and/or Devin `devin` — and disable any unused tool in `~/.config/nng-kit/tiers.json`. See [plugins/delegate/README.md](../delegate/README.md#prerequisites).
+- **`delegate` prerequisites** (Claude Code only): install and sign in to only the CLI(s) you use — Grok Build `grok`, Antigravity `agy`, and/or Devin `devin` — and disable any unused tool in `~/.config/nng-kit/tiers.json`. See [plugins/delegate/README.md](../delegate/README.md#prerequisites).
 - **`exec-observe`** (Claude Code only): optional; without it, delegated runs still work and report normally. See [plugins/exec-observe/README.md](../exec-observe/README.md).
 - **`relay` remote root** (optional): configure `$RELAY_BACKEND` and `$RELAY_ROOT` in your host `settings.json` `env` block (or `~/.config/relay/env`). Without a remote root, `relay` is repo-only (`docs/relay/<branch-slug>.md`). See [plugins/relay/README.md](../relay/README.md).
 
@@ -77,17 +77,17 @@ A missing profile stops `/execute-plan` and `/critique change`. The exception is
 
 The profiles carry the shipped model pins and do not read `~/.config/nng-kit/tiers.json` overrides at runtime. Maintainers regenerate them with `scripts/sync-model-tiers.sh` and reinstall. If you do not use Devin on a host, disable `devin` across the kit ([Enable or disable a tool](../../README.md#enable-or-disable-a-tool)).
 
-## Cursor
+## Grok Build (formerly Cursor)
 
 The repo ships `.cursor-plugin/marketplace.json` listing `lifecycle` and `relay`.
 
-- **Personal plan:** in the Cursor app open **Customize → From GitHub Repository** and paste the full URL `https://github.com/nigelng/nng-kit` (`nigelng/nng-kit` alone fails with `{invalid_argument} Error`). Open the marketplace and **Install** `lifecycle` and `relay`; your Cloud Agents inherit them.
+- **Personal plan:** in the Grok Build app open **Customize → From GitHub Repository** and paste the full URL `https://github.com/nigelng/nng-kit` (`nigelng/nng-kit` alone fails with `{invalid_argument} Error`). Open the marketplace and **Install** `lifecycle` and `relay`; your Cloud Agents inherit them.
 - **Teams / Enterprise:** an admin imports `https://github.com/nigelng/nng-kit` (or a fork for team change control) under **Dashboard → Plugins & MCPs → Team Marketplaces → Add Marketplace → Import from Repo**.
-- **Third-Party Imports (local):** Cursor can also import plugins installed in Claude Code when Third-Party Imports is enabled in settings.
+- **Third-Party Imports (local):** Grok Build can also import plugins installed in Claude Code when Third-Party Imports is enabled in settings.
 
-Cloud Agents install marketplace plugins at start and do not run plugin hooks, so invoke `/relay:pickup` manually there. Local Cursor plugin installs run `relay`'s `hooks/cursor-hooks.json` (`sessionStart`) on new chats.
+Cloud Agents install marketplace plugins at start and do not run plugin hooks, so invoke `/relay:pickup` manually there. Local Grok Build plugin installs run `relay`'s `hooks/cursor-hooks.json` (`sessionStart`) on new chats.
 
-### Per-repo vendoring (Cursor, Devin Cloud, or CI repos)
+### Per-repo vendoring (Grok Build, Devin Cloud, or CI repos)
 
 On any plan, vendor `lifecycle` skills directly into a consumer repo from a published `lifecycle-vX.Y.Z` tag:
 
@@ -101,7 +101,7 @@ Pass `--neutral` to vendor `model-tiers.neutral.md` and `tiers.example.json` ins
 - uses: nigelng/nng-kit/plugins/lifecycle/ci/vendor-check@lifecycle-vX.Y.Z
 ```
 
-Recommendation: personal import covers your own Cloud Agents, team marketplace covers a team, and vendoring covers repos shared with others or automations. If you do not use Cursor on a host, disable `cursor` ([Enable or disable a tool](../../README.md#enable-or-disable-a-tool)).
+Recommendation: personal import covers your own Cloud Agents, team marketplace covers a team, and vendoring covers repos shared with others or automations. If you do not use Grok Build on a host, disable `grok` ([Enable or disable a tool](../../README.md#enable-or-disable-a-tool)).
 
 ## Antigravity (`agy`)
 

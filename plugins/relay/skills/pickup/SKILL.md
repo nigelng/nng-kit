@@ -1,7 +1,7 @@
 ---
 name: pickup
 description: >-
-  Relay handoffs (`/relay:pickup`) for Claude Code, Devin, Cursor and agy.
+  Relay handoffs (`/relay:pickup`) for Claude Code, Devin, Grok and agy.
   Resume a saved relay handoff: re-read
   `docs/relay/<slug>.md` or legacy `docs/handoffs/<slug>.md`, twin-check, then
   Execute / Edit / Discard / Save for later. On the default branch, offers to

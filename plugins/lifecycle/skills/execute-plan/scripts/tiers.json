@@ -1,6 +1,6 @@
 {
   "host": "claude-code",
-  "planningOrder": ["claude-code", "cursor", "devin", "agy"],
+  "planningOrder": ["claude-code", "grok", "devin", "agy"],
   "tools": {
     "claude-code": {
       "label": "Claude Code",
@@ -33,15 +33,15 @@
         ]
       }
     },
-    "cursor": {
-      "label": "Cursor",
+    "grok": {
+      "label": "Grok",
       "enabled": true,
-      "cli": "agent",
+      "cli": "grok",
       "delegate": true,
-      "authEnv": ["CURSOR_API_KEY"],
+      "authEnv": ["CURSOR_API_KEY", "XAI_API_KEY", "GROK_HOME"],
       "defaultReviewRunner": "claude-headless",
       "reviewRunners": {
-        "cursor-ask": { "tier": "top-review", "mode": "ask" }
+        "grok-ask": { "tier": "top-review", "mode": "ask" }
       },
       "tiers": {
         "top-plan": [
@@ -49,8 +49,8 @@
           { "model": "claude-opus-5-5-high" }
         ],
         "top-review": [
-          { "model": "gemini-4-neon-xhigh", "note": "--mode=ask" },
-          { "model": "claude-opus-5-5-high", "note": "--mode=ask" }
+          { "model": "gemini-4-neon-xhigh", "note": "plan mode" },
+          { "model": "claude-opus-5-5-high", "note": "plan mode" }
         ],
         "top-critique": [
           { "model": "gemini-4-neon-xhigh" },
@@ -63,13 +63,13 @@
         ],
         "mid": [
           { "model": "grok-4.7-high", "role": "implement" },
-          { "model": "claude-sonnet-5-5-high", "role": "implement", "note": "Cursor third-party pool" },
+          { "model": "claude-sonnet-5-5-high", "role": "implement", "note": "Grok third-party pool" },
           { "model": "auto", "role": "implement", "note": "logged fallback" },
           { "model": "gemini-4-neon-high", "role": "review" },
-          { "model": "claude-sonnet-5-5-high", "role": "review", "note": "Cursor third-party pool" }
+          { "model": "claude-sonnet-5-5-high", "role": "review", "note": "Grok third-party pool" }
         ],
         "low": [
-          { "model": "composer-2.5", "note": "Standard tier; never composer-2.5-fast" },
+          { "model": "grok-4.7-medium" },
           { "model": "auto", "note": "logged fallback" }
         ]
       }

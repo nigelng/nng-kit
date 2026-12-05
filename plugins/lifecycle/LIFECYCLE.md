@@ -6,13 +6,13 @@ Editing a skill means editing it **here**, never in an installed copy.
 
 ## Install
 
-Full per-surface setup (including Devin `kit-*` profiles, Cursor Cloud Agents, and vendoring CI): [INSTALL.md](INSTALL.md).
+Full per-surface setup (including Devin `kit-*` profiles, Grok Build Cloud Agents, and vendoring CI): [INSTALL.md](INSTALL.md).
 
 | Surface | How it gets the skills | Invoke as |
 | --- | --- | --- |
 | Claude Code (local or cloud) | `claude plugin marketplace add nigelng/nng-kit` then `claude plugin install lifecycle@nng-kit` | `/lifecycle:<name>` |
 | Devin CLI/Desktop | Web app (**Customize → Plugins** → `nigelng/nng-kit#plugins/lifecycle`), or `devin plugins install -y --local <nng-kit>/plugins/lifecycle` + link `host-profiles/devin/kit-*.md` | `/lifecycle:<name>` |
-| Cursor | Import `https://github.com/nigelng/nng-kit` (`.cursor-plugin/marketplace.json`) or import plugins installed in Claude Code (enable Third-Party Imports) | `/lifecycle:<name>` |
+| Grok Build (Cursor is retired) | Import `https://github.com/nigelng/nng-kit` (`.cursor-plugin/marketplace.json`) or import plugins installed in Claude Code (enable Third-Party Imports) | `/lifecycle:<name>` |
 | Antigravity | `agy plugin install <nng-kit>/plugins/lifecycle` | `/lifecycle:<name>` |
 | Windsurf / other agents | Each skill dir linked into the tool's skills dir from a store location the tools do not scan, as a fallback when no plugin is installed | `/<name>` |
 | Devin Cloud / consumer repos | Vendored real files under `<repo>/.agents/skills/` from a `lifecycle-v*` tag: `bash plugins/lifecycle/scripts/vendor-skills.sh <repo>` (in an nng-kit checkout). Drift is gated by the `nigelng/nng-kit/plugins/lifecycle/ci/vendor-check@lifecycle-vX.Y.Z` composite action — it fails CI when a vendored copy differs from its stamped tag. Re-vendor after a new tag. | `/<name>` |
@@ -20,7 +20,7 @@ Full per-surface setup (including Devin `kit-*` profiles, Cursor Cloud Agents, a
 The SKILL.md files use only relative links to sibling files and no plugin-only
 syntax, so the same directory works on every surface.
 
-`/delegate:execute-via-cursor` (needs the Cursor `agent` CLI),
+`/delegate:execute-via-grok` (needs the Grok Build `grok` CLI),
 `/delegate:execute-via-agy` (needs the Antigravity `agy` CLI),
 `/delegate:execute-via-devin` (needs the Devin CLI) and `/delegate:review`
 (the plan's Review runner — host session, read-only Task, or an external
@@ -98,13 +98,13 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        plan-status.sh; Verification goes through
                                        delegate-verify.sh
 
-/delegate:execute-via-cursor <path>  Claude Code–only alternative (`delegate` plugin):
-  → uncommitted working-tree diff     Cursor `agent` CLI implements (default tier
+/delegate:execute-via-grok <path>  Claude Code–only alternative (`delegate` plugin):
+  → uncommitted working-tree diff     Grok Build `grok` CLI implements (default tier
                                        `execute` pin when `model=` omitted; Auto only as a
                                        logged fallback); Claude gates, briefs, reviews
                                        (bounded FIX loop). Not an L0 multi-consumer skill —
                                        see Claude-only install note below. Prefer when you
-                                       want Cursor to code and Claude to review; keep
+                                       want Grok Build to code and Claude to review; keep
                                        `/execute-plan` for in-process Task waves.
 
 /delegate:execute-via-agy <path>    Claude Code–only alternative (`delegate` plugin):
@@ -112,14 +112,14 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        `execute` pin when `model=` omitted; Auto only as a
                                        logged fallback); Claude gates, briefs, reviews
                                        (bounded FIX loop). Same contract as
-                                       `/delegate:execute-via-cursor`, different backend.
+                                       `/delegate:execute-via-grok`, different backend.
 
 /delegate:execute-via-devin <path>  Claude Code–only alternative (`delegate` plugin):
   → uncommitted working-tree diff     Devin CLI implements (default Devin `execute` pin
                                        from model-tiers when `model=` omitted; pinned only,
                                        never `adaptive` or `fusion-*`); Claude gates,
                                        briefs, reviews (bounded FIX loop). Same contract as
-                                       `/delegate:execute-via-cursor`, different backend.
+                                       `/delegate:execute-via-grok`, different backend.
 
 /delegate:review <plan> [ID]        Claude Code–only (`delegate` plugin):
   → plan audit metadata                final whole-branch top-tier review through the
@@ -129,7 +129,7 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        external tool other than the host
 
 /critique change [ref]             lean mid-tier diff rounds + final top-tier change
-  (optional)                          critique; security pass (Cursor/Claude
+  (optional)                          critique; security pass (Grok/Claude
                                        security-review when available); after a
                                        converged execute-plan review skip lean and
                                        skip the closing final pass by default; still
@@ -190,18 +190,18 @@ or "tag to trigger CI publish."
   otherwise at the host's **`top-review`** pin; a **`mid`** orchestrator never
   does top-tier work itself (`top@session` → the host's `defaultReviewRunner`; a
   `top` `session` row → a top-tier Task). Multi-consumer L0 skill.
-- **`/delegate:execute-via-cursor`** — Claude Code–only, in the `delegate` plugin:
-  hands the plan to Cursor's `agent` CLI for implementation (when `model=` is
-  omitted, resolves the Cursor `execute` pin from [model-tiers.md](model-tiers.md);
+- **`/delegate:execute-via-grok`** — Claude Code–only, in the `delegate` plugin:
+  hands the plan to Grok Build's `grok` CLI for implementation (when `model=` is
+  omitted, resolves the Grok Build `execute` pin from [model-tiers.md](model-tiers.md);
   Auto only as a logged fallback); Claude writes the brief, reviews against Base SHA +
   Verification, and may FIX-resume ≤2 times. Never commits (offer `/commit`).
-  Not linked into `~/.agents/skills` or Cursor/Devin/Windsurf.
+  Not linked into `~/.agents/skills` or Grok/Devin/Windsurf.
 - **`/delegate:execute-via-agy`** — Claude Code–only, in the `delegate` plugin:
-  same contract as `/delegate:execute-via-cursor`, but Google's Antigravity `agy`
+  same contract as `/delegate:execute-via-grok`, but Google's Antigravity `agy`
   CLI does the implementing (default `execute` pin from [model-tiers.md](model-tiers.md)
   when `model=` omitted; Auto only as a logged fallback). Never commits.
 - **`/delegate:execute-via-devin`** — Claude Code–only, in the `delegate` plugin:
-  same contract as `/delegate:execute-via-cursor`, but the Devin CLI does the
+  same contract as `/delegate:execute-via-grok`, but the Devin CLI does the
   implementing (default Devin `execute` pin from [model-tiers.md](model-tiers.md)
   when `model=` omitted; pinned only — never `adaptive` or `fusion-*`). Never commits.
 - **`/delegate:review`** — Claude Code–only, in the `delegate` plugin: the final
@@ -239,7 +239,7 @@ or "tag to trigger CI publish."
   branch so `main` does not accumulate stale plans. Dropped plans survive as a
   hidden `refs/plan-archive/<slug>` ref (pushed only after approval) and, via
   `/retro`, a durable `docs/decisions/` record.
-- **Built-in Plan** (Cursor Plan mode / Claude Code `/plan`) — same "ready for
+- **Built-in Plan** (Grok Build Plan mode / Claude Code `/plan`) — same "ready for
   steps" case, but product-owned artifacts under `~/.cursor/plans` or
   `~/.claude/plans` (not the fleet `docs/plans/**` contract). Claude `/plan`
   often continues into implementation after approval; `/make-plan` never does.
@@ -282,7 +282,7 @@ then run `bash scripts/sync-model-tiers.sh`. The registry schema, the
 override file, the default host and the adding-a-tool checklist live in the
 delegate plugin's
 [Tool registry](../delegate/README.md#tool-registry) section.
-Subagent spawning per host (claude-code, cursor, devin, agy; any other host or
+Subagent spawning per host (claude-code, grok, devin, agy; any other host or
 no way to pin the model stops) is in
 [skills/execute-plan/hosts.md](skills/execute-plan/hosts.md).
 
@@ -357,21 +357,21 @@ User-only `/conduct` and `/execute-plan` policy lives under `.conduct` in `${NNG
   standalone `/gh-create-pr` uses pinned `--force-with-lease` after separate approval
   for a compacted branch), or commits on a dirty or deferred review.
 - **No scope creep past the plan.** Execute skills (`/execute-plan`,
-  `/delegate:execute-via-cursor`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin`) implement only what `docs/plans/**` specifies; they do
+  `/delegate:execute-via-grok`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin`) implement only what `docs/plans/**` specifies; they do
   not re-plan or expand scope.
 - **Execute skills persist progress on the plan.** `/execute-plan`,
-  `/delegate:execute-via-cursor`, `/delegate:execute-via-agy`, and `/delegate:execute-via-devin` record row status and
+  `/delegate:execute-via-grok`, `/delegate:execute-via-agy`, and `/delegate:execute-via-devin` record row status and
   run history in the plan file (frontmatter + `## Execution log`) per `skills/execute-plan/execution-status.md`,
   by calling `plan-status.sh`. Do not hand-edit `plan_sha` or `gate_b_sha`. Each
   finished run also appends a `runs:` record: backend, requested and resolved model (`auto(unresolved)` when the
   CLI reports none), effort, start/end, review findings, FIX loops and any fallback.
 - **Refuse, don't guess, when a plan is unsafe to execute.** Execute skills
-  (`/execute-plan`, `/delegate:execute-via-cursor`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin`) stop (do not proceed, do not ask a
+  (`/execute-plan`, `/delegate:execute-via-grok`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin`) stop (do not proceed, do not ask a
   soft clarifying question) if the plan has an unresolved "Blocked on" note or
   is missing a Success criteria or Verification section entirely.
 - **Supported hosts and pinned models only.** `/execute-plan` and `/critique`
   spawn subagents per [skills/execute-plan/hosts.md](skills/execute-plan/hosts.md)
-  (Claude Code, Cursor, Devin, and Antigravity (`agy`)). Any other host, or a
+  (Claude Code, Grok Build, Devin, and Antigravity (`agy`)). Any other host, or a
   model that cannot be pinned, stops the run before delegating.
   `/critique plan` on Devin without the profiles reviews in-session instead.
   `delegate` runners need a Claude Code host.
@@ -392,7 +392,7 @@ User-only `/conduct` and `/execute-plan` policy lives under `.conduct` in `${NNG
 
 ## SKILL.md size budget
 
-Cursor warns when a skill **body** exceeds ~**5,000 tokens**. Keep each
+Grok Build warns when a skill **body** exceeds ~**5,000 tokens**. Keep each
 `SKILL.md` under that limit; put templates, long prompts, and detailed criteria
 in sibling reference files one level deep (e.g. `plan-template.md`) and link
 them from `SKILL.md`. Home Manager installs each skill as a whole directory
@@ -457,7 +457,7 @@ delegate, so they run the copies under `skills/execute-plan/scripts/`.
 | `make-plan` | `docs/plans/**` | Never (skill); plans committable via `/commit` when tracked-eligible |
 | `critique` | Plan file (plan mode) or working tree (change mode, via a fix subagent) | Never |
 | `execute-plan` | Working tree (via implementation subagent); plan audit metadata on `docs/plans/**` (frontmatter + Execution log) | Never by default (leaves changes uncommitted for review); standalone auto-commits locally on a non-default branch when opt-in `relax.executePlanCommit` is true and execution + final top-tier review are clean (never pushes; ignored under `/conduct`) |
-| `delegate:execute-via-cursor` | Working tree (via Cursor `agent` CLI; Claude reviews); plan audit metadata on `docs/plans/**` (frontmatter + Execution log) | Never (leaves changes uncommitted; Claude Code only, in the `delegate` plugin) |
+| `delegate:execute-via-grok` | Working tree (via Grok Build `grok` CLI; Claude reviews); plan audit metadata on `docs/plans/**` (frontmatter + Execution log) | Never (leaves changes uncommitted; Claude Code only, in the `delegate` plugin) |
 | `delegate:execute-via-agy` | Working tree (via Antigravity `agy` CLI; Claude reviews); plan audit metadata on `docs/plans/**` (frontmatter + Execution log) | Never (leaves changes uncommitted; Claude Code only, in the `delegate` plugin) |
 | `delegate:execute-via-devin` | Working tree (via Devin `devin` CLI; Claude reviews); plan audit metadata on `docs/plans/**` (frontmatter + Execution log) | Never (leaves changes uncommitted; Claude Code only, in the `delegate` plugin) |
 | `delegate:review` | Plan audit metadata on `docs/plans/**` (`plan-status.sh review` marks the final `top` row; log stanza only, no `runs:` entry) | Never (read-only review through the plan's Review runner; Claude Code only, in the `delegate` plugin) |

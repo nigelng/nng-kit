@@ -3,7 +3,7 @@
 # Bash 3.2: no associative arrays, no mapfile, no ${var,,}.
 #
 # usage: delegate-skill.sh <skill> [<tool>]
-#   <skill> is execute-via-cursor|execute-via-agy|execute-via-devin|review.
+#   <skill> is execute-via-grok|execute-via-agy|execute-via-devin|review.
 #   <tool> is only for `review`: the tool whose reviewer will run; absent or
 #   claude-code skips the enabled check.
 #
@@ -31,7 +31,7 @@ ROOT=""
 SOURCE=""
 
 usage() {
-  echo "usage: delegate-skill.sh execute-via-cursor|execute-via-agy|execute-via-devin" >&2
+  echo "usage: delegate-skill.sh execute-via-grok|execute-via-agy|execute-via-devin" >&2
   echo "       delegate-skill.sh review [<tool>]" >&2
   exit 2
 }
@@ -43,7 +43,7 @@ refuse() {
 
 check_args() {
   case "$1" in
-    execute-via-cursor | execute-via-agy | execute-via-devin)
+    execute-via-grok | execute-via-agy | execute-via-devin)
       [[ $# -eq 1 ]] || usage
       ;;
     review)

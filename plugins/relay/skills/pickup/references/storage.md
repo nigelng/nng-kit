@@ -69,7 +69,7 @@ When a `dbxcli` write is allowed, discover the subcommand with `dbxcli … --hel
 
 `dbxcli` upload does not provide `atomic_create`. Its behaviour when the path already exists is unverified, so a `dbxcli` write is not a conflict signal; `dbxcli` writes apply only when the Dropbox MCP `create_file` tool is available. Lock files (`locks/*.lock`, including rev locks) are created with MCP `create_file` only. When a step needs a lock and MCP `create_file` is unavailable, stop.
 
-## Without the Dropbox MCP (Devin, Cursor, agy)
+## Without the Dropbox MCP (Devin, Grok, agy)
 
 On tools without the Dropbox MCP `create_file` tool, remote access is read-only:
 

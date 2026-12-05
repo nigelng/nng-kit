@@ -176,7 +176,7 @@ The final top pass uses the strongest Review among rows this run marked `done` (
 | Strongest is `ext` on another tool | deferred | `/delegate:review <plan> base=<final base> runner=<x>` (+`<ID>` if required) |
 | Otherwise: `top@session`, `top@claude-task`, `ext` on its own host, `mid`, `none` | in-host | none |
 
-`<final base>`: the final-pass base of review.md item 1. Deferred: a row marked `done` → run the mid-tier loop until clean, then stop; never send the review to Cursor, Devin, or agy. No row `done` → skip the review loop and say so in the Step 6 summary. Outcome: the deferred-final-review end-state row.
+`<final base>`: the final-pass base of review.md item 1. Deferred: a row marked `done` → run the mid-tier loop until clean, then stop; never send the review to Grok, Devin, or agy. No row `done` → skip the review loop and say so in the Step 6 summary. Outcome: the deferred-final-review end-state row.
 
 ## Step 6 — Final summary
 

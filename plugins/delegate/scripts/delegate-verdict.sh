@@ -18,7 +18,7 @@ n=$3
 slug=${4:-}
 
 case "$backend" in
-  cursor | agy | devin) ;;
+  grok | agy | devin) ;;
   *)
     usage
     exit 2
@@ -125,9 +125,9 @@ session_id=""
 model_resolved="auto(unresolved)"
 
 case "$backend" in
-  cursor)
-    ndjson="$tmp/exec-run-cursor-${n}.ndjson"
-    err="$tmp/exec-run-cursor-${n}.err"
+  grok)
+    ndjson="$tmp/exec-run-grok-${n}.ndjson"
+    err="$tmp/exec-run-grok-${n}.err"
     session_raw=""
     model_raw=""
     if [[ -f "$ndjson" ]]; then

@@ -27,19 +27,19 @@ fi
 
 # Resumed and compacted sessions already carry the routing context. The
 # hooks.json matcher covers Claude Code; this covers callers without one
-# (Cursor). A caller that sends no source keeps the full behaviour.
+# (Grok Build, formerly the Cursor IDE). A caller that sends no source keeps the full behaviour.
 case "$source_from_stdin" in
   resume | compact) exit 0 ;;
 esac
 
 # cwd resolution: stdin .cwd, then per-tool project-dir env vars, then PWD.
-# Devin and Cursor send no .cwd on stdin (see CROSS-TOOL-PLUGINS.md).
+# Devin and Grok Build send no .cwd on stdin (see CROSS-TOOL-PLUGINS.md).
 CWD="${cwd_from_stdin:-${CLAUDE_PROJECT_DIR:-${DEVIN_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-$PWD}}}}"
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/relay-lib.sh"
 
-# Emit the SessionStart context payload. Cursor sets CURSOR_PLUGIN_ROOT for
+# Emit the SessionStart context payload. Grok Build (formerly Cursor) sets CURSOR_PLUGIN_ROOT for
 # native and imported Claude Code plugins and reads
 # {"additional_context": ...}; every other caller gets hookSpecificOutput.
 # Plain-text fallback when jq is missing.

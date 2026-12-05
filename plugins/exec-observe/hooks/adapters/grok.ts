@@ -1,4 +1,8 @@
-// Cursor `agent --output-format stream-json` event adapter.
+// Grok Build (formerly Cursor) `grok -p --output-format stream-json` adapter.
+// Grok Build 2.x (the `grok` binary) keeps the retired Cursor CLI's stream-json schema but
+// sends some tools as `tool_call.function { name, arguments: <JSON string> }`,
+// failed shells as `result.failure`, and ends a turn with one untimestamped
+// assistant message that repeats every streamed segment.
 import type { Run, TimelineKind } from '../../types'
 import {
   addFile,
@@ -9,20 +13,22 @@ import {
   durationMsOf,
   finishMessage,
   isObj,
+  LAST_MSG_MAX,
   MODEL_MAX,
   oneLine,
   pushEntry,
   sanitize,
   SESSION_MAX,
+  tailOf,
   TOOL_MAX,
   type Obj,
 } from '../reduce'
 
-const WRITES = /^(edit|write|delete|multiEdit|strReplace|applyPatch)/i
+const WRITES = /^(edit|write|delete|multi_?edit|str_?replace|search_replace|apply_?patch)/i
 
 export const kindOf = (name: string): TimelineKind => {
-  const n = name.toLowerCase()
-  if (n === 'read' || n === 'ls' || n === 'glob') return 'read'
+  const n = name.toLowerCase().replace(/_/g, '')
+  if (n === 'read' || n === 'readfile' || n === 'ls' || n === 'glob') return 'read'
   if (n === 'grep' || n === 'search' || n === 'codebasesearch') return 'search'
   if (
     n === 'edit' ||
@@ -30,7 +36,11 @@ export const kindOf = (name: string): TimelineKind => {
     n === 'delete' ||
     n === 'multiedit' ||
     n === 'applypatch' ||
-    n === 'strreplace'
+    n === 'strreplace' ||
+    n === 'searchreplace' ||
+    n === 'writefile' ||
+    n === 'editfile' ||
+    n === 'deletefile'
   )
     return 'edit'
   if (n === 'shell') return 'shell'
@@ -38,12 +48,28 @@ export const kindOf = (name: string): TimelineKind => {
   return 'tool'
 }
 
+// Grok's `function.arguments` is a JSON string; anything else yields no args.
+const argsOf = (raw: unknown): Obj => {
+  if (isObj(raw)) return raw
+  if (typeof raw !== 'string') return {}
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return isObj(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
 // `tool_call: { editToolCall: { args: { path } } }` → `{ name: 'edit', args }`
+// `tool_call: { function: { name: 'write', arguments: '{"file_path":…}' } }` → `{ name: 'write', args }`
 const toolOf = (call: unknown): { name: string; args: Obj; result: unknown } | null => {
   if (!isObj(call)) return null
   const key = Object.keys(call).find(k => k.endsWith('ToolCall')) ?? Object.keys(call)[0]
   if (!key) return null
   const body = call[key]
+  if (key === 'function' && isObj(body) && typeof body.name === 'string') {
+    return { name: oneLine(body.name, TOOL_MAX) || 'tool', args: argsOf(body.arguments), result: body.result }
+  }
   const args = isObj(body) && isObj(body.args) ? body.args : {}
   const result = isObj(body) ? body.result : undefined
   return { name: oneLine(key.replace(/ToolCall$/, '') || key, TOOL_MAX) || 'tool', args, result }
@@ -75,6 +101,7 @@ const resultFailed = (result: unknown): boolean => {
   if (!isObj(result)) return false
   if (result.is_error === true) return true
   if (result.error != null && result.error !== false && result.error !== '') return true
+  if (isObj(result.failure)) return true
   if (typeof result.exitCode === 'number' && result.exitCode !== 0) return true
   return false
 }
@@ -185,7 +212,14 @@ const onResult = (run: Run, event: Obj): Run => {
   })
 }
 
-export const reduceCursorEvent = (run: Run, event: Obj): Run => {
+const endTurnMessage = (run: Run, text: string): Run => ({
+  ...closeMessage(run),
+  doing: null,
+  snippet: oneLine(text) || run.snippet,
+  lastMessage: tailOf(text, LAST_MSG_MAX),
+})
+
+export const reduceGrokEvent = (run: Run, event: Obj): Run => {
   switch (event.type) {
     case 'system':
       return onSystem(run, event)
@@ -194,7 +228,13 @@ export const reduceCursorEvent = (run: Run, event: Obj): Run => {
       if (!text) return run
       // With --stream-partial-output, deltas carry no model_call_id and the
       // closing full message does; without it, every message is whole.
-      return typeof event.model_call_id === 'string' ? finishMessage(run, text) : appendMessage(run, text)
+      if (typeof event.model_call_id === 'string') return finishMessage(run, text)
+      // Grok Build: deltas carry timestamp_ms; the turn's closing message has
+      // neither field and repeats every segment, so it only updates "says".
+      if (typeof event.timestamp_ms !== 'number' && run.lastEventAt !== null && run.counts.msg > 0) {
+        return endTurnMessage(run, text)
+      }
+      return appendMessage(run, text)
     }
     case 'thinking':
       return { ...closeMessage(run), doing: 'thinking' }

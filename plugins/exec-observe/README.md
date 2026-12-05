@@ -1,17 +1,17 @@
 # exec-observe
 
 Status for `/exec` runs of fleet plans, shown beside the chat and never fed
-into model context. A run is a Cursor run (`agent -p`), an Antigravity run
+into model context. A run is a Grok Build run (`grok -p`), an Antigravity run
 (`agy -p`), or a Devin run (`devin --print`), driven by the `delegate` plugin.
 
-Cursor and Antigravity stream
+Grok Build and Antigravity stream
 `.claude/tmp/exec-run-<backend>-<n>.ndjson` (plus `.err` and `.exit`). Devin
 does not stream: the shell creates `.claude/tmp/exec-run-devin-<n>.out` at
 launch, and writes `exec-run-devin-<n>.json` (one ATIF document) when the run
 ends, with `.err` and `.exit`. Every 2 s this mod:
 
 1. picks the newest run file in `<repo>/.claude/tmp` by mtime (breaking ties
-   by highest `<n>`): `exec-run-<backend>-<n>.ndjson` for Cursor and
+   by highest `<n>`): `exec-run-<backend>-<n>.ndjson` for Grok Build and
    Antigravity, `exec-run-devin-<n>.out` for Devin,
 2. for a streaming run, reads only the bytes past its last offset
    (`tail -c +N`), holding back a partial trailing line and capping each tick
@@ -25,7 +25,7 @@ ends, with `.err` and `.exit`. Every 2 s this mod:
    names and the last step `source` (`user`, `system`, `agent`; anything else is
    `failed`) are stripped of control characters and capped, since the export is
    written by an agent that auto-approves tools,
-4. folds via the per-backend adapter (`hooks/adapters/cursor.ts`,
+4. folds via the per-backend adapter (`hooks/adapters/grok.ts`,
    `hooks/adapters/agy.ts`, or `hooks/adapters/devin.ts`) into a bounded `Run`
    summary: backend, session id, model, current tool, files edited, counters,
    a ≤200-entry timeline (repeats folded, assistant chunks merged), `result`,
@@ -40,9 +40,9 @@ claude plugin marketplace add nigelng/nng-kit
 claude plugin install exec-observe@nng-kit
 ```
 
-It watches runs started by `delegate` (`/delegate:execute-via-cursor`,
+It watches runs started by `delegate` (`/delegate:execute-via-grok`,
 `/delegate:execute-via-agy`, or `/delegate:execute-via-devin`). The `delegate`
-plugin is needed to start a run, and the backend CLI (Cursor `agent`,
+plugin is needed to start a run, and the backend CLI (Grok Build `grok`,
 Antigravity `agy`, or Devin `devin`) must be installed for that run. See
 [delegate](../delegate/README.md).
 
@@ -51,7 +51,7 @@ Antigravity `agy`, or Devin `devin`) must be installed for that run. See
 Desktop and terminal share the same tree (`Box` / `Text` / `Button` only):
 
 - **Header**: status badge (running / stalled / passed / failed), backend and
-  run number (`Cursor #n`, `Antigravity #n`), elapsed, model
+  run number (`Grok Build #n`, `Antigravity #n`), elapsed, model
 - **task**: plan name and step scope, read from
   `.claude/tmp/exec-<backend>-brief.md` (`**Plan path:**`, `**Step scope:**`)
 - **now**: `⚙ <tool> <file>` while a tool runs, `✎ writing a reply`,
@@ -91,7 +91,7 @@ Hotkeys work while the pane has focus.
 | **Full / Compact** | `v` | toggles the timeline view |
 | **Show: all / msgs / tools / errors** | `f` | cycles the timeline filter |
 | **Copy session id** | `c` | `$.ui.copy` of the run's session id (shown only for a plain id) |
-| **Copy resume cmd** | `r` | copies `agent --resume <id>` (Cursor) or `agy --conversation <id>` (Antigravity); shown only for a plain id |
+| **Copy resume cmd** | `r` | copies `grok --resume <id>` (Grok Build, formerly Cursor) or `agy --conversation <id>` (Antigravity); shown only for a plain id |
 | **Show / Hide stderr** | `e` | toggles the stderr panel (only when `errTail` is set) |
 
 `/exec` reopens the pane. A toast fires when the run finishes. The pane opens
@@ -101,7 +101,7 @@ a later Devin run's files are deleted) updates the status line without popping
 the pane open.
 
 PASS matches the skill's rule: `.exit` is 0 and the terminal `result` is a
-clean success (Cursor `subtype: 'success'` with `is_error: false`; Antigravity
+clean success (Grok Build `subtype: 'success'` with `is_error: false`; Antigravity
 `status: 'SUCCESS'` without `finished_reason` in `print_timeout`, `interrupted`
 or `error`; Devin's last step `source` is `agent`). A streaming run with no
 growth for 90 s and no exit is shown as stalled. A Devin run with no `.exit`
@@ -114,7 +114,7 @@ drifts.
 
 Times come from the run, not from when this session started watching it:
 
-- **Start**: the earliest event `timestamp_ms` (Cursor). Antigravity events
+- **Start**: the earliest event `timestamp_ms` (Grok Build). Antigravity events
   carry no times, so its start is the `.err` file's mtime while that file is
   still empty (the skill's shell creates it at launch); otherwise the moment
   the pane first saw the run.
@@ -139,7 +139,7 @@ newest last, capped at 50. It outlives the `.claude/tmp` run files the skill
 clears. `/exec history` lists the last 10, newest first:
 
 ```
-#3 [cursor] ✓ plan-x · step 1 · 109 tools · 6 files · 33m42s · 12m05s ago
+#3 [grok] ✓ plan-x · step 1 · 109 tools · 6 files · 33m42s · 12m05s ago
 ```
 
 Runs already finished when a session starts are recorded too (once). The file
@@ -150,14 +150,14 @@ file reads as empty; unparseable lines are skipped.
 ## Fake stream / replay
 
 `scripts/generate.ts` is a pure seeded generator (no imports) that tests
-import (`generateLines({ backend: 'cursor' | 'agy' | 'devin', ... })`).
-Cursor and Antigravity return NDJSON lines. Devin returns one pretty-printed
+import (`generateLines({ backend: 'grok' | 'agy' | 'devin', ... })`).
+Grok Build and Antigravity return NDJSON lines. Devin returns one pretty-printed
 ATIF-v1.7 document split into lines, not a live stream.
 `scripts/fake-stream.ts` is the Node CLI for the streaming backends (run from
 the nng-kit root):
 
 ```bash
-# Write ~3 MB of Cursor or Antigravity NDJSON
+# Write ~3 MB of Grok Build or Antigravity NDJSON
 node plugins/exec-observe/scripts/fake-stream.ts \
   --backend agy --events 5000 --seed 1 --out /tmp/exec-fake.ndjson
 

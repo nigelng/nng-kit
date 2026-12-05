@@ -54,7 +54,7 @@ Columns and generation rules for the Execution map. Do not restate per-tool pins
 
 **Acceptance:** one runnable command; `—` allowed only on `top` rows. Escape a literal pipe in a cell as `\|`.
 
-**Model:** empty, or `auto` only with `low` + `delegate:cursor` (recorded as `auto(router)`).
+**Model:** empty, or `auto` only with `low` + `delegate:grok` (recorded as `auto(router)`).
 
 **Review:** `top@session` | any name from `tiers.sh runners` | `mid` | `none`.
 

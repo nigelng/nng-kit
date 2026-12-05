@@ -1,8 +1,8 @@
-// Pure, seeded fake Cursor (`agent`), Antigravity (`agy`) stream-json, and
+// Pure, seeded fake Grok Build (`grok`), Antigravity (`agy`) stream-json, and
 // Devin ATIF export generator. No imports, no process — `claude plugin test`
 // loads this from tests, and refuses any node: import.
 
-export type GenerateBackend = 'cursor' | 'agy' | 'devin'
+export type GenerateBackend = 'grok' | 'agy' | 'devin'
 export type GenerateOutcome = 'pass' | 'fail' | 'print_timeout'
 /** Live Antigravity streams nest step fields under `step_update`; `flat` keeps the legacy fixture shape. */
 export type AgyEnvelope = 'nested' | 'flat'
@@ -639,20 +639,20 @@ const generateDevin = (events: number, seed: number, outcome: GenerateOutcome): 
 }
 
 /**
- * Build a realistic Cursor (`agent`) or Antigravity (`agy`) `stream-json`
+ * Build a realistic Grok Build (`grok`) or Antigravity (`agy`) `stream-json`
  * NDJSON as an array of lines, or one pretty-printed Devin ATIF-v1.7 document
  * split into lines. Streaming backends include two malformed lines. Aimed size
- * at `--events 5000` for cursor/agy is roughly 2.5–3.5 MB.
+ * at `--events 5000` for grok/agy is roughly 2.5–3.5 MB.
  */
 export const generateLines = (options: GenerateOptions = {}): string[] => {
   const events = Math.max(10, Math.floor(options.events ?? 100))
   const seed = (options.seed ?? 1) >>> 0
-  const backend: GenerateBackend = options.backend ?? 'cursor'
+  const backend: GenerateBackend = options.backend ?? 'grok'
   const outcome: GenerateOutcome = options.outcome ?? 'pass'
   const agyEnvelope: AgyEnvelope = options.agyEnvelope ?? 'nested'
 
   switch (backend) {
-    case 'cursor':
+    case 'grok':
       return generateCursor(events, seed, outcome, options.finishReason)
     case 'agy':
       return generateAgy(events, seed, outcome, options.finishReason, agyEnvelope)

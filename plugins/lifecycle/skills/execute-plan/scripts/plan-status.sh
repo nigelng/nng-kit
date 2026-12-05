@@ -789,7 +789,7 @@ validate_rows() {
       ROW_BAD[$i]=1
       continue
     fi
-    if [[ -n "$model" && ( "$tier" != low || "$runner" != "delegate:cursor" ) ]]; then
+    if [[ -n "$model" && ( "$tier" != low || "$runner" != "delegate:grok" ) ]]; then
       refuse "$id: invalid Model"
       ROW_BAD[$i]=1
       continue
@@ -1052,7 +1052,7 @@ emit_json() {
       best=$rank
       launch=$tier
     fi
-    if [[ "$BACKEND" != cursor || "$tier" != low ]]; then
+    if [[ "$BACKEND" != grok || "$tier" != low ]]; then
       router_ok=0
     elif [[ "$model" != auto && "$model" != "auto(router)" ]]; then
       router_ok=0

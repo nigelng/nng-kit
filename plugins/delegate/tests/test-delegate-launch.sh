@@ -57,38 +57,39 @@ no_files() {
 
 # --- argv: each backend × brief / fix+resume / fix fresh / interactive ---
 
-cursor_base=$'agent\n-p\n--sandbox\nenabled\n--trust\n--workspace\n'"$repo"$'\n--output-format\nstream-json\n--stream-partial-output\n--model\ngrok-4.7-high'
+cursor_deny=$'--deny\nBash(git push*)\n--deny\nBash(git commit*)\n--deny\nRead(~/.ssh/**)\n--deny\nRead(~/.aws/**)\n--deny\nRead(~/.config/gh/**)'
+cursor_base=$'grok\n-p\n--sandbox\nenabled\n'"$cursor_deny"$'\n--trust\n--cwd\n'"$repo"$'\n--output-format\nstream-json\n--include-partial-messages\n--model\ngrok-4.7-high'
 
-run_print bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high brief
-if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$cursor_base"$'\n'"Read .claude/tmp/exec-cursor-brief.md and follow it exactly." ]]; then
-  pass "cursor brief argv"
+run_print bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high brief
+if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$cursor_base"$'\n'"Read .claude/tmp/exec-grok-brief.md and follow it exactly." ]]; then
+  pass "grok brief argv"
 else
-  fail "cursor brief argv"
+  fail "grok brief argv"
 fi
-if no_files; then pass "cursor brief --print writes nothing"; else fail "cursor brief --print writes nothing"; fi
+if no_files; then pass "grok brief --print writes nothing"; else fail "grok brief --print writes nothing"; fi
 
-run_print bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high fix:2 sess-abc
-want="$cursor_base"$'\n--resume\nsess-abc\n'"Read .claude/tmp/exec-cursor-fix-2.md and apply the fixes exactly."
+run_print bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high fix:2 sess-abc
+want="$cursor_base"$'\n--resume\nsess-abc\n'"Read .claude/tmp/exec-grok-fix-2.md and apply the fixes exactly."
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "cursor fix+resume argv"
+  pass "grok fix+resume argv"
 else
-  fail "cursor fix+resume argv"
-fi
-
-run_print bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high fix:2
-want="$cursor_base"$'\n'"Read .claude/tmp/exec-cursor-brief.md and .claude/tmp/exec-cursor-fix-2.md; apply the fixes exactly."
-if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "cursor fix fresh argv"
-else
-  fail "cursor fix fresh argv"
+  fail "grok fix+resume argv"
 fi
 
-run_cmd bash "$SCRIPT" --interactive cursor "$repo" 3 grok-4.7-high brief
-want="agent --trust --workspace $repo --model grok-4.7-high \"Read .claude/tmp/exec-cursor-brief.md and follow it exactly.\""
+run_print bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high fix:2
+want="$cursor_base"$'\n'"Read .claude/tmp/exec-grok-brief.md and .claude/tmp/exec-grok-fix-2.md; apply the fixes exactly."
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "cursor interactive"
+  pass "grok fix fresh argv"
 else
-  fail "cursor interactive"
+  fail "grok fix fresh argv"
+fi
+
+run_cmd bash "$SCRIPT" --interactive grok "$repo" 3 grok-4.7-high brief
+want="grok --trust --cwd $repo --model grok-4.7-high \"Read .claude/tmp/exec-grok-brief.md and follow it exactly.\""
+if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
+  pass "grok interactive"
+else
+  fail "grok interactive"
 fi
 
 agy_base=$'agy\n--dangerously-skip-permissions\n--output-format\nstream-json\n--model\ngemini-4-argon-medium'
@@ -143,8 +144,8 @@ case "$LAST_OUT" in
   *) pass "devin export path has no repo root" ;;
 esac
 
-# DELEGATE_MCP=1 must not change cursor, agy or devin argv (no per-run MCP off).
-for mcp_backend in cursor agy devin; do
+# DELEGATE_MCP=1 must not change grok, agy or devin argv (no per-run MCP off).
+for mcp_backend in grok agy devin; do
   run_print bash "$SCRIPT" --print "$mcp_backend" "$repo" 3 m-1 brief
   mcp_default=$LAST_OUT
   DELEGATE_MCP=1 run_print bash "$SCRIPT" --print "$mcp_backend" "$repo" 3 m-1 brief
@@ -187,24 +188,24 @@ else
   fail "devin interactive fix"
 fi
 
-# --- DELEGATE_SANDBOX: on (default) sandboxes cursor; off restores --force ---
+# --- DELEGATE_SANDBOX: on (default) sandboxes grok; off restores --always-approve ---
 
-cursor_base_off=$'agent\n-p\n--force\n--trust\n--workspace\n'"$repo"$'\n--output-format\nstream-json\n--stream-partial-output\n--model\ngrok-4.7-high'
+cursor_base_off=$'grok\n-p\n--always-approve\n'"$cursor_deny"$'\n--trust\n--cwd\n'"$repo"$'\n--output-format\nstream-json\n--include-partial-messages\n--model\ngrok-4.7-high'
 
-run_print env DELEGATE_SANDBOX=off bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high brief
-want="$cursor_base_off"$'\n'"Read .claude/tmp/exec-cursor-brief.md and follow it exactly."
+run_print env DELEGATE_SANDBOX=off bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high brief
+want="$cursor_base_off"$'\n'"Read .claude/tmp/exec-grok-brief.md and follow it exactly."
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "DELEGATE_SANDBOX=off restores the --force cursor argv"
+  pass "DELEGATE_SANDBOX=off restores the --always-approve grok argv"
 else
-  fail "DELEGATE_SANDBOX=off restores the --force cursor argv"
+  fail "DELEGATE_SANDBOX=off restores the --always-approve grok argv"
 fi
 
-run_print env DELEGATE_SANDBOX=on bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high brief
-want="$cursor_base"$'\n'"Read .claude/tmp/exec-cursor-brief.md and follow it exactly."
+run_print env DELEGATE_SANDBOX=on bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high brief
+want="$cursor_base"$'\n'"Read .claude/tmp/exec-grok-brief.md and follow it exactly."
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "DELEGATE_SANDBOX=on equals the default cursor argv"
+  pass "DELEGATE_SANDBOX=on equals the default grok argv"
 else
-  fail "DELEGATE_SANDBOX=on equals the default cursor argv"
+  fail "DELEGATE_SANDBOX=on equals the default grok argv"
 fi
 
 run_print env DELEGATE_SANDBOX=off bash "$SCRIPT" --print devin "$repo" 3 gpt-6-1-terra-high brief
@@ -223,12 +224,12 @@ git -C "$space_repo" init -q
 space_root=$(cd "$space_repo" && pwd -P)
 space_q=$(printf '%q' "$space_root")
 
-run_cmd bash "$SCRIPT" --interactive cursor "$space_root" 1 grok-4.7-high brief
-want="agent --trust --workspace $space_q --model grok-4.7-high \"Read .claude/tmp/exec-cursor-brief.md and follow it exactly.\""
+run_cmd bash "$SCRIPT" --interactive grok "$space_root" 1 grok-4.7-high brief
+want="grok --trust --cwd $space_q --model grok-4.7-high \"Read .claude/tmp/exec-grok-brief.md and follow it exactly.\""
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]]; then
-  pass "cursor interactive quotes spaced root"
+  pass "grok interactive quotes spaced root"
 else
-  fail "cursor interactive quotes spaced root"
+  fail "grok interactive quotes spaced root"
 fi
 
 run_cmd bash "$SCRIPT" --interactive devin "$space_root" 1 swe-2-high brief
@@ -248,7 +249,7 @@ cat >"$stub/timeout" <<'EOF'
 printf '%s\n' "$@" >"${STUB_TIMEOUT_LOG:?}"
 exit "${STUB_RC:-0}"
 EOF
-cat >"$stub/agent" <<'EOF'
+cat >"$stub/grok" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$@" >"${STUB_ARGV_LOG:?}"
 exit "${STUB_RC:-0}"
@@ -258,27 +259,27 @@ cat >"$stub/devin" <<'EOF'
 printf '%s\n' "$@" >"${STUB_ARGV_LOG:?}"
 exit "${STUB_RC:-0}"
 EOF
-chmod +x "$stub/timeout" "$stub/agent" "$stub/devin"
+chmod +x "$stub/timeout" "$stub/grok" "$stub/devin"
 
 export STUB_TIMEOUT_LOG="$work/timeout.args"
 export STUB_ARGV_LOG="$work/agent.args"
 export STUB_RC=9
-run_cmd env PATH="$stub:$PATH" bash "$SCRIPT" cursor "$repo" 1 grok-4.7-high brief
+run_cmd env PATH="$stub:$PATH" bash "$SCRIPT" grok "$repo" 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 0 ]]; then
   pass "run exits 0 after writing .exit"
 else
   fail "run exits 0 after writing .exit"
 fi
-got_exit=$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-cursor-1.exit")
+got_exit=$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-grok-1.exit")
 if [[ "$got_exit" == 9 ]]; then
   pass ".exit holds stub code"
 else
   fail ".exit holds stub code (got $got_exit)"
 fi
-if [[ -f "$repo/.claude/tmp/exec-run-cursor-1.ndjson" && -f "$repo/.claude/tmp/exec-run-cursor-1.err" ]]; then
-  pass "cursor run files created"
+if [[ -f "$repo/.claude/tmp/exec-run-grok-1.ndjson" && -f "$repo/.claude/tmp/exec-run-grok-1.err" ]]; then
+  pass "grok run files created"
 else
-  fail "cursor run files created"
+  fail "grok run files created"
 fi
 if [[ "$(head -2 "$STUB_TIMEOUT_LOG")" == $'--kill-after=2m\n90m' ]]; then
   pass "timeout ceiling is 90m"
@@ -290,7 +291,7 @@ fi
 # variable, before the stub CLI is invoked and before any exec-run file.
 rm -rf "$repo/.claude"
 rm -f "$STUB_TIMEOUT_LOG" "$STUB_ARGV_LOG"
-for sb_backend in cursor devin; do
+for sb_backend in grok devin; do
   run_cmd env DELEGATE_SANDBOX=maybe PATH="$stub:$PATH" \
     bash "$SCRIPT" "$sb_backend" "$repo" 3 m-1 brief
   if [[ "$LAST_RC" -eq 2 && "$LAST_ERR" == *DELEGATE_SANDBOX* ]] \
@@ -335,15 +336,15 @@ ln -s "$(command -v env)" "$notime/env"
 ln -s "$(command -v dirname)" "$notime/dirname"
 ln -s "$(command -v jq)" "$notime/jq"
 ln -s "$(command -v mkdir)" "$notime/mkdir"
-cat >"$notime/agent" <<'EOF'
+cat >"$notime/grok" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$@" >"${STUB_ARGV_LOG:?}"
 exit 4
 EOF
-chmod +x "$notime/agent"
+chmod +x "$notime/grok"
 rm -rf "$repo/.claude"
 # Absolute bash: env would otherwise search the stripped PATH for `bash`.
-run_cmd env PATH="$notime" STUB_ARGV_LOG="$work/agent-notime.args" DELEGATE_ENV_ALLOW=STUB_ARGV_LOG "$(command -v bash)" "$SCRIPT" cursor "$repo" 8 grok-4.7-high brief
+run_cmd env PATH="$notime" STUB_ARGV_LOG="$work/agent-notime.args" DELEGATE_ENV_ALLOW=STUB_ARGV_LOG "$(command -v bash)" "$SCRIPT" grok "$repo" 8 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 0 ]]; then
   pass "missing timeout still exits 0"
 else
@@ -353,17 +354,17 @@ case "$LAST_ERR" in
   *"WARN: no timeout binary; running without ceiling"*) pass "missing timeout warns" ;;
   *) fail "missing timeout warns" ;;
 esac
-if [[ "$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-cursor-8.exit")" == 4 ]]; then
+if [[ "$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-grok-8.exit")" == 4 ]]; then
   pass "missing timeout runs the cli"
 else
   fail "missing timeout runs the cli"
 fi
 if grep -qx -- '--sandbox' "$work/agent-notime.args" \
   && grep -qx 'enabled' "$work/agent-notime.args" \
-  && ! grep -qx -- '--force' "$work/agent-notime.args"; then
-  pass "missing timeout invoked agent with --sandbox enabled, no --force"
+  && ! grep -qx -- '--always-approve' "$work/agent-notime.args"; then
+  pass "missing timeout invoked grok with --sandbox enabled, no --always-approve"
 else
-  fail "missing timeout invoked agent with --sandbox enabled, no --force"
+  fail "missing timeout invoked grok with --sandbox enabled, no --always-approve"
 fi
 
 # gtimeout is used when timeout is absent.
@@ -381,8 +382,8 @@ exit 6
 EOF
 chmod +x "$gto/gtimeout"
 rm -rf "$repo/.claude"
-run_cmd env PATH="$gto" STUB_TIMEOUT_LOG="$work/gtimeout.args" "$(command -v bash)" "$SCRIPT" cursor "$repo" 9 grok-4.7-high brief
-if [[ "$LAST_RC" -eq 0 && "$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-cursor-9.exit")" == 6 ]]; then
+run_cmd env PATH="$gto" STUB_TIMEOUT_LOG="$work/gtimeout.args" "$(command -v bash)" "$SCRIPT" grok "$repo" 9 grok-4.7-high brief
+if [[ "$LAST_RC" -eq 0 && "$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-grok-9.exit")" == 6 ]]; then
   pass "gtimeout used when timeout is absent"
 else
   fail "gtimeout used when timeout is absent"
@@ -430,11 +431,11 @@ else
   fail "no env -u in agy argv"
 fi
 
-clean_print bash "$SCRIPT" --print cursor "$repo" 3 grok-4.7-high brief
+clean_print bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high brief
 if grep -qx 'CURSOR_API_KEY=<set>' <<<"$LAST_OUT" && ! grep -q 'key-value' <<<"$LAST_OUT"; then
-  pass "cursor passes registry authEnv CURSOR_API_KEY, name only"
+  pass "grok passes registry authEnv CURSOR_API_KEY, name only"
 else
-  fail "cursor passes registry authEnv CURSOR_API_KEY, name only"
+  fail "grok passes registry authEnv CURSOR_API_KEY, name only"
 fi
 
 clean_print env DELEGATE_ENV_ALLOW=SECRET_TOKEN bash "$SCRIPT" --print devin "$repo" 3 swe-2-high brief
@@ -511,7 +512,7 @@ fi
 # --- rejections: exit 2, nothing written ---
 
 rm -rf "$repo/.claude"
-run_cmd bash "$SCRIPT" cursor "$repo" 1 'bad model' brief
+run_cmd bash "$SCRIPT" grok "$repo" 1 'bad model' brief
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "invalid model rejected"
 else
@@ -522,7 +523,7 @@ case "$LAST_ERR" in
   *) fail "invalid model usage" ;;
 esac
 
-run_cmd bash "$SCRIPT" cursor "$repo" 1 grok-4.7-high brief 'bad id'
+run_cmd bash "$SCRIPT" grok "$repo" 1 grok-4.7-high brief 'bad id'
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "invalid resume rejected"
 else
@@ -530,7 +531,7 @@ else
 fi
 
 long_resume=$(awk 'BEGIN { for (i = 0; i < 65; i++) printf "a" }')
-run_cmd bash "$SCRIPT" cursor "$repo" 1 grok-4.7-high fix:1 "$long_resume"
+run_cmd bash "$SCRIPT" grok "$repo" 1 grok-4.7-high fix:1 "$long_resume"
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "overlong resume rejected"
 else
@@ -538,7 +539,7 @@ else
 fi
 
 plain=$(mktemp -d "$work/plain.XXXXXX")
-run_cmd bash "$SCRIPT" cursor "$plain" 1 grok-4.7-high brief
+run_cmd bash "$SCRIPT" grok "$plain" 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 2 && ! -e "$plain/.claude" ]]; then
   pass "non-git root rejected"
 else
@@ -546,28 +547,28 @@ else
 fi
 
 mkdir -p "$repo/sub"
-run_cmd bash "$SCRIPT" cursor "$repo/sub" 1 grok-4.7-high brief
+run_cmd bash "$SCRIPT" grok "$repo/sub" 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "subdir root rejected"
 else
   fail "subdir root rejected"
 fi
 
-run_cmd bash "$SCRIPT" cursor relpath 1 grok-4.7-high brief
+run_cmd bash "$SCRIPT" grok relpath 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 2 ]]; then
   pass "relative root rejected"
 else
   fail "relative root rejected"
 fi
 
-run_cmd env DELEGATE_TIMEOUT=bad bash "$SCRIPT" cursor "$repo" 1 grok-4.7-high brief
+run_cmd env DELEGATE_TIMEOUT=bad bash "$SCRIPT" grok "$repo" 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "DELEGATE_TIMEOUT=bad rejected"
 else
   fail "DELEGATE_TIMEOUT=bad rejected"
 fi
 
-run_cmd bash "$SCRIPT" cursor "$repo" 1 grok-4.7-high fix:
+run_cmd bash "$SCRIPT" grok "$repo" 1 grok-4.7-high fix:
 if [[ "$LAST_RC" -eq 2 ]] && no_files; then
   pass "bad kind rejected"
 else
@@ -590,7 +591,7 @@ assert_refused_launch() {
 }
 
 disabled_cd="$work/tiers-disabled-cd.json"
-printf '{"tools":{"cursor":{"enabled":false},"devin":{"enabled":false}}}\n' >"$disabled_cd"
+printf '{"tools":{"grok":{"enabled":false},"devin":{"enabled":false}}}\n' >"$disabled_cd"
 
 for mode in run --print --interactive; do
   mode_args=()
@@ -599,28 +600,28 @@ for mode in run --print --interactive; do
   fi
 
   if [[ "$mode" == "run" ]]; then
-    assert_refused_launch "disabled cursor $mode (default model) exits 3" cursor \
+    assert_refused_launch "disabled grok $mode (default model) exits 3" grok \
       env NNG_KIT_TIERS="$disabled_cd" PATH="$stub:$PATH" \
       STUB_TIMEOUT_LOG="$work/disabled-timeout.args" STUB_ARGV_LOG="$work/disabled-agent.args" \
-      "$BASH" "$SCRIPT" cursor "$repo" 1 grok-4.7-high brief
+      "$BASH" "$SCRIPT" grok "$repo" 1 grok-4.7-high brief
     if [[ ! -e "$work/disabled-timeout.args" && ! -e "$work/disabled-agent.args" ]]; then
-      pass "disabled cursor run never invoked stub CLI"
+      pass "disabled grok run never invoked stub CLI"
     else
-      fail "disabled cursor run never invoked stub CLI"
+      fail "disabled grok run never invoked stub CLI"
     fi
   else
-    assert_refused_launch "disabled cursor $mode (default model) exits 3" cursor \
+    assert_refused_launch "disabled grok $mode (default model) exits 3" grok \
       env NNG_KIT_TIERS="$disabled_cd" \
-      "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} cursor "$repo" 1 grok-4.7-high brief
+      "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} grok "$repo" 1 grok-4.7-high brief
   fi
 
-  assert_refused_launch "disabled cursor $mode (explicit model=<slug>) exits 3" cursor \
+  assert_refused_launch "disabled grok $mode (explicit model=<slug>) exits 3" grok \
     env NNG_KIT_TIERS="$disabled_cd" \
-    "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} cursor "$repo" 1 claude-opus-5-5-high brief
+    "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} grok "$repo" 1 claude-opus-5-5-high brief
 
-  assert_refused_launch "disabled cursor $mode (auto) exits 3" cursor \
+  assert_refused_launch "disabled grok $mode (auto) exits 3" grok \
     env NNG_KIT_TIERS="$disabled_cd" \
-    "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} cursor "$repo" 1 auto brief
+    "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} grok "$repo" 1 auto brief
 
   assert_refused_launch "disabled devin $mode (default model) exits 3" devin \
     env NNG_KIT_TIERS="$disabled_cd" \
@@ -635,17 +636,17 @@ done
 rm -rf "$repo/.claude"
 run_print env NNG_KIT_TIERS="$disabled_cd" "$BASH" "$SCRIPT" --print agy "$repo" 3 gemini-4-argon-medium brief
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$agy_base"$'\n-p\n'"Read .claude/tmp/exec-agy-brief.md and follow it exactly." ]] && no_files; then
-  pass "enabled agy --print still works when cursor/devin disabled"
+  pass "enabled agy --print still works when grok/devin disabled"
 else
-  fail "enabled agy --print still works when cursor/devin disabled"
+  fail "enabled agy --print still works when grok/devin disabled"
 fi
 
 run_cmd env NNG_KIT_TIERS="$disabled_cd" "$BASH" "$SCRIPT" --interactive agy "$repo" 3 gemini-4-argon-medium brief
 want="cd $repo && agy --model gemini-4-argon-medium \"Read .claude/tmp/exec-agy-brief.md and follow it exactly.\""
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$want" ]] && no_files; then
-  pass "enabled agy --interactive still works when cursor/devin disabled"
+  pass "enabled agy --interactive still works when grok/devin disabled"
 else
-  fail "enabled agy --interactive still works when cursor/devin disabled"
+  fail "enabled agy --interactive still works when grok/devin disabled"
 fi
 
 rm -rf "$repo/.claude"
@@ -653,9 +654,9 @@ rm -f "$work/child-enabled.env"
 run_cmd env NNG_KIT_TIERS="$disabled_cd" PATH="$envstub" STUB_ENV_LOG="$work/child-enabled.env" \
   DELEGATE_ENV_ALLOW=STUB_ENV_LOG "$BASH" "$SCRIPT" agy "$repo" 22 gemini-4-argon-medium brief
 if [[ "$LAST_RC" -eq 0 && -f "$repo/.claude/tmp/exec-run-agy-22.exit" && "$(tr -d '[:space:]' <"$repo/.claude/tmp/exec-run-agy-22.exit")" == 0 ]]; then
-  pass "enabled agy run still works when cursor/devin disabled"
+  pass "enabled agy run still works when grok/devin disabled"
 else
-  fail "enabled agy run still works when cursor/devin disabled"
+  fail "enabled agy run still works when grok/devin disabled"
 fi
 
 # Disabling agy refuses agy across all three modes, including with stubbed agy on PATH.
@@ -683,10 +684,10 @@ done
 # XDG_CONFIG_HOME override (without NNG_KIT_TIERS) is respected.
 xdg_dis="$work/xdg-disabled"
 mkdir -p "$xdg_dis/nng-kit"
-printf '{"tools":{"cursor":{"enabled":false}}}\n' >"$xdg_dis/nng-kit/tiers.json"
-assert_refused_launch "XDG_CONFIG_HOME disabled cursor --print exits 3" cursor \
+printf '{"tools":{"grok":{"enabled":false}}}\n' >"$xdg_dis/nng-kit/tiers.json"
+assert_refused_launch "XDG_CONFIG_HOME disabled grok --print exits 3" grok \
   env -u NNG_KIT_TIERS XDG_CONFIG_HOME="$xdg_dis" \
-  "$BASH" "$SCRIPT" --print cursor "$repo" 1 grok-4.7-high brief
+  "$BASH" "$SCRIPT" --print grok "$repo" 1 grok-4.7-high brief
 run_print env -u NNG_KIT_TIERS XDG_CONFIG_HOME="$xdg_dis" "$BASH" "$SCRIPT" --print agy "$repo" 3 gemini-4-argon-medium brief
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUT" == "$agy_base"$'\n-p\n'"Read .claude/tmp/exec-agy-brief.md and follow it exactly." ]]; then
   pass "XDG_CONFIG_HOME enabled agy --print still succeeds"
@@ -697,7 +698,7 @@ fi
 # Malformed tiers override exits 2 with REFUSE: and writes nothing.
 printf '{bad\n' >"$work/tiers-malformed.json"
 rm -rf "$repo/.claude"
-run_cmd env NNG_KIT_TIERS="$work/tiers-malformed.json" "$BASH" "$SCRIPT" --print cursor "$repo" 1 grok-4.7-high brief
+run_cmd env NNG_KIT_TIERS="$work/tiers-malformed.json" "$BASH" "$SCRIPT" --print grok "$repo" 1 grok-4.7-high brief
 if [[ "$LAST_RC" -eq 2 && -z "$LAST_OUT" && "$LAST_ERR" == *"REFUSE:"* ]] && no_files; then
   pass "malformed tiers override exits 2 with REFUSE:"
 else

@@ -4,6 +4,46 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-04
+
+Cursor is now Grok Build (announced 2026-11-30); its CLI is `grok`. The kit
+supports only Grok Build: the Cursor CLI and the `cursor` id are dropped.
+
+- delegate 0.23.0 (breaking: tool id renamed):
+  - The tool id `cursor` is now `grok`: registry key, `delegate:grok` runner,
+    `top@grok-ask` reviewer, `/delegate:execute-via-grok`, and
+    `.claude/tmp/exec-grok-*` / `exec-run-grok-<n>.*` files. The old ids are
+    not accepted: rewrite `delegate:cursor`, `top@cursor-ask` and a
+    `tiers.json` override's `tools.cursor` to the `grok` forms.
+  - Launches `grok` with its documented flags: `--cwd` for `--workspace`,
+    `--include-partial-messages` for `--stream-partial-output`,
+    `--always-approve` for `--force` (`DELEGATE_SANDBOX=off`), and
+    `--permission-mode plan` for the reviewer's `--mode=ask`. `--trust` stays:
+    without it Grok skips the repo's `AGENTS.md`/`CLAUDE.md`.
+  - Both runners pass a `--deny` list (`git push`, `git commit`, `~/.ssh`,
+    `~/.aws`, `~/.config/gh`), since Grok no longer reads
+    `~/.cursor/cli-config.json`.
+  - The registry's grok `authEnv` adds `XAI_API_KEY` and `GROK_HOME`. Help
+    fixtures are `grok-help.txt`/`grok-version.txt`, and the contract allows
+    hidden flags (`GROK_HIDDEN_FLAGS`).
+- exec-observe 0.7.0: the backend id is `grok` (history lines written as
+  `cursor` are skipped), the resume hint is `grok --resume <id>`, and the
+  adapter reads Grok Build streams:
+  - tools sent as `tool_call.function` with JSON-string arguments (edits now
+    count toward files);
+  - `result.failure` marks a failed tool;
+  - the untimestamped end-of-turn message updates "says" instead of adding a
+    duplicate row.
+- relay 0.6.1: docs and skill descriptions name Grok Build in place of the
+  retired Cursor.
+- exec-observe 0.7.0 also labels runs `Grok` / `Grok run` in the pane.
+- lifecycle 0.30.0: model tiers name the `grok` tool (Grok, cli `grok`) and
+  `delegate:grok`; `execute-via-grok` compares a pin's base slug with `grok
+  models` (it omits effort suffixes such as `-high`) before falling back to
+  `auto`.
+- delegate 0.23.0 / lifecycle 0.30.0: the Grok `low` tier pins
+  `grok-4.7-medium` (was `composer-2.5`), still falling back to `auto`.
+
 ## 2026-11-28
 
 - lifecycle 0.29.0: Distil & Drop plan archive — `gh-create-pr/scripts/pr-artifacts.sh

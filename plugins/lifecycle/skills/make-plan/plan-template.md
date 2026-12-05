@@ -53,7 +53,7 @@ execution:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | … | execute | subagent | 1 | — | `<path-a>` | `<command>` | mid |
 | S2 | … | execute | subagent | 1 | — | `<path-b>` | `<command>` | mid |
-| S3 | … | low | delegate:cursor | 1 | — | `<path-c>` | `<command>` | top@cursor-ask |
+| S3 | … | low | delegate:grok | 1 | — | `<path-c>` | `<command>` | top@grok-ask |
 | S4 | … | top | session | 2 | S1,S2,S3 | — | — | mid |
 | S5 | Update architecture docs (or justified skip) | low | subagent | 3 | S4 | `docs/architecture/OVERVIEW.md` | `<command>` | mid |
 
@@ -72,8 +72,8 @@ execution:
 
 1. Wave 1 · subagent — `/execute-plan <plan> S1 S2`
 2. `/commit` (delegates need a clean tree)
-3. Wave 1 · delegate:cursor — `/delegate:execute-via-cursor <plan> S3`
-4. Review wave 1 — mid (S1, S2) · top@cursor-ask (S3)
+3. Wave 1 · delegate:grok — `/delegate:execute-via-grok <plan> S3`
+4. Review wave 1 — mid (S1, S2) · top@grok-ask (S3)
 …
 N. Final whole-branch review — top@<host defaultReviewRunner> — `/execute-plan <plan> S<N>`
 

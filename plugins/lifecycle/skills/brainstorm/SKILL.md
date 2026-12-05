@@ -34,7 +34,7 @@ Use the response as the initial idea, then continue to **When NOT to brainstorm*
 Right after the idea is known (args or Step 1 answer), check whether brainstorm is the right tool. Present this once.
 
 - **Scope clear, one approach, ready for steps** → prefer `/make-plan` (durable `docs/plans/**` + execute/critique chain). Recommended when the user already knows what to build.
-- **Same, but no fleet handoff needed** → Cursor Plan mode (`SwitchMode` / `CreatePlan`) or Claude Code `/plan` (product-owned under `~/.cursor/plans` / `~/.claude/plans`). Recommended when `docs/plans/**` is not required.
+- **Same, but no fleet handoff needed** → Grok Build plan mode or Claude Code `/plan` (product-owned under `~/.cursor/plans` / `~/.claude/plans`). Recommended when `docs/plans/**` is not required.
 - **Open-ended: multiple approaches, feasibility unknown, need Goal brief + roadmap** → continue `/brainstorm`. Recommended when ideation is still needed.
 
 If the user picks a plan path, stop and hand them a one-line prompt they can paste; do **not** run Steps 1.5–7.

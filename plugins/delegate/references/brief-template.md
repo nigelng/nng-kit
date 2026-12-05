@@ -45,7 +45,7 @@ When finished (or when stopped on questions), report clearly:
 ## Run
 
 Claude fills this file at `.claude/tmp/exec-{{BACKEND}}-brief.md` (`{{BACKEND}}`
-is `cursor`, `agy`, or `devin`) before invoking the delegated backend. Replace
+is `grok`, `agy`, or `devin`) before invoking the delegated backend. Replace
 every placeholder. Do not commit the filled brief.
 
 - **Plan path:** `{{PLAN_PATH}}`

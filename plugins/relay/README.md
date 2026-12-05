@@ -1,7 +1,7 @@
 # relay
 
 Cross-surface handoff for coding agents: save session intent on one surface and
-pick it up on another. Surfaces: Claude Code in a git repo, Devin, Cursor,
+pick it up on another. Surfaces: Claude Code in a git repo, Devin, Grok Build (Cursor is retired),
 Antigravity (`agy`), and claude.ai chat (via a separate private upload-only
 skill).
 
@@ -16,7 +16,7 @@ kit's sync script.
 | --- | --- |
 | Claude Code (git repo or not) | `/relay:*` plugin skills in this package |
 | Devin | `devin plugins install` of this plugin per data home; `/relay:*` skills |
-| Cursor | Imports plugins installed in Claude Code (enable Third-Party Imports); `/relay:*` skills. The SessionStart hook runs only for new chats, not the chat already open at window start — open a new chat or run `/relay:pickup` |
+| Grok Build | Imports plugins installed in Claude Code (enable Third-Party Imports); `/relay:*` skills. The SessionStart hook runs only for new chats, not the chat already open at window start — open a new chat or run `/relay:pickup` |
 | Antigravity (`agy`) | `agy plugin install` of this plugin; no SessionStart hook — run `/relay:pickup` manually |
 | claude.ai chat | private `relay` chat skill (uploaded separately; not in this repo) |
 
@@ -110,10 +110,10 @@ MCP tools allowed (mapped to [storage.md](references/storage.md) operations):
 relay never needs `check_job_status`. A repo with a tool-pruning deny list must
 allow these six.
 
-The Dropbox MCP tools are only available in Claude Code. On Devin, Cursor and
+The Dropbox MCP tools are only available in Claude Code. On Devin, Grok Build and
 agy, remote access is read-only via `dbxcli` (`ls`/`get` for list and read);
 claims, mirror writes, folder create, move and delete are refused — see
-[storage.md](references/storage.md#without-the-dropbox-mcp-devin-cursor-agy).
+[storage.md](references/storage.md#without-the-dropbox-mcp-devin-grok-agy).
 
 ### OneDrive (`RELAY_BACKEND=onedrive`)
 

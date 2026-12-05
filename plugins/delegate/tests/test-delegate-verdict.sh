@@ -151,33 +151,33 @@ EOF
 cursor_case() {
   local label=$1 src=$2 exit_code=$3
   reset_run
-  cp "$src" "$tmp/exec-run-cursor-1.ndjson"
-  printf '%s\n' "$exit_code" >"$tmp/exec-run-cursor-1.exit"
-  : >"$tmp/exec-run-cursor-1.err"
-  run_cmd bash "$SCRIPT" cursor "$repo" 1
+  cp "$src" "$tmp/exec-run-grok-1.ndjson"
+  printf '%s\n' "$exit_code" >"$tmp/exec-run-grok-1.exit"
+  : >"$tmp/exec-run-grok-1.err"
+  run_cmd bash "$SCRIPT" grok "$repo" 1
   assert_jq "$label" "$4"
 }
 
-cursor_case "cursor success ok" "$work/cursor-success.ndjson" 0 \
+cursor_case "grok success ok" "$work/cursor-success.ndjson" 0 \
   '.ok == true and .session_id == "sess-success" and .model_resolved == "auto(unresolved)" and .timed_out == false and .questions == false and .reasons == []'
-cursor_case "cursor missing init" "$work/cursor-missing-init.ndjson" 0 \
+cursor_case "grok missing init" "$work/cursor-missing-init.ndjson" 0 \
   '.ok == false and .reasons == ["no init.session_id"]'
-cursor_case "cursor init model label" "$work/cursor-model.ndjson" 0 \
+cursor_case "grok init model label" "$work/cursor-model.ndjson" 0 \
   '.ok == true and .model_resolved == "Grok 4.7 256K High"'
-cursor_case "cursor init model missing" "$work/cursor-no-model.ndjson" 0 \
+cursor_case "grok init model missing" "$work/cursor-no-model.ndjson" 0 \
   '.ok == true and .model_resolved == "auto(unresolved)"'
-cursor_case "cursor init model null" "$work/cursor-null-model.ndjson" 0 \
+cursor_case "grok init model null" "$work/cursor-null-model.ndjson" 0 \
   '.ok == true and .model_resolved == "auto(unresolved)"'
-cursor_case "cursor model with tab" "$work/cursor-bad-model.ndjson" 0 \
+cursor_case "grok model with tab" "$work/cursor-bad-model.ndjson" 0 \
   '.ok == true and .model_resolved == "auto(unresolved)"'
 if [[ -e "$repo/contract-pwned" || -e "$work/contract-pwned" ]]; then
-  fail "cursor bad model was not executed"
+  fail "grok bad model was not executed"
 else
-  pass "cursor bad model was not executed"
+  pass "grok bad model was not executed"
 fi
-cursor_case "cursor 200-char model" "$work/cursor-long-model.ndjson" 0 \
+cursor_case "grok 200-char model" "$work/cursor-long-model.ndjson" 0 \
   '.ok == true and .model_resolved == "auto(unresolved)"'
-cursor_case "bad cursor session id" "$work/cursor-bad-session.ndjson" 0 \
+cursor_case "bad grok session id" "$work/cursor-bad-session.ndjson" 0 \
   '.ok == false and .session_id == "" and (.reasons | index("no init.session_id"))'
 
 agy_case() {
@@ -241,23 +241,23 @@ devin_case "devin last step source user" "$work/devin-source-user.json" 0 gpt-6-
 
 # timeout 124 → timed_out, not ok
 reset_run
-cp "$work/cursor-success.ndjson" "$tmp/exec-run-cursor-2.ndjson"
-printf '%s\n' 124 >"$tmp/exec-run-cursor-2.exit"
-run_cmd bash "$SCRIPT" cursor "$repo" 2
+cp "$work/cursor-success.ndjson" "$tmp/exec-run-grok-2.ndjson"
+printf '%s\n' 124 >"$tmp/exec-run-grok-2.exit"
+run_cmd bash "$SCRIPT" grok "$repo" 2
 assert_jq "timeout 124" '.ok == false and .timed_out == true and .reasons == ["exit 124","timeout ceiling"]'
 
 reset_run
-cp "$work/cursor-success.ndjson" "$tmp/exec-run-cursor-2.ndjson"
-printf '%s\n' 137 >"$tmp/exec-run-cursor-2.exit"
-run_cmd bash "$SCRIPT" cursor "$repo" 2
+cp "$work/cursor-success.ndjson" "$tmp/exec-run-grok-2.ndjson"
+printf '%s\n' 137 >"$tmp/exec-run-grok-2.exit"
+run_cmd bash "$SCRIPT" grok "$repo" 2
 assert_jq "timeout 137" '.ok == false and .timed_out == true and (.reasons | index("timeout ceiling"))'
 
 # questions file is independent of ok
 reset_run
-cp "$work/cursor-success.ndjson" "$tmp/exec-run-cursor-1.ndjson"
-printf '%s\n' 0 >"$tmp/exec-run-cursor-1.exit"
-printf '%s\n' "what now?" >"$tmp/exec-cursor-questions.md"
-run_cmd bash "$SCRIPT" cursor "$repo" 1
+cp "$work/cursor-success.ndjson" "$tmp/exec-run-grok-1.ndjson"
+printf '%s\n' 0 >"$tmp/exec-run-grok-1.exit"
+printf '%s\n' "what now?" >"$tmp/exec-grok-questions.md"
+run_cmd bash "$SCRIPT" grok "$repo" 1
 assert_jq "questions file sets questions" '.ok == true and .questions == true'
 
 run_cmd bash "$SCRIPT" devin "$repo" 1

@@ -1,13 +1,13 @@
-// Shared core reducer and helpers. Cursor (`agent`) and Antigravity (`agy`)
+// Shared core reducer and helpers. Grok Build (`grok`) and Antigravity (`agy`)
 // are `stream-json` lines. Devin is not a stream: its run file is
 // `exec-run-devin-<n>.out`, and the ATIF export is folded separately when the
 // run ends. Tolerant by design: unknown events and missing fields are ignored,
 // since CLI schemas drift across versions.
 import type { Backend, KindCounts, Run, RunTask, TimelineEntry, TimelineKind } from '../types'
 import { classifyAgyTool, reduceAgyEvent } from './adapters/agy'
-import { kindOf, reduceCursorEvent } from './adapters/cursor'
+import { kindOf, reduceGrokEvent } from './adapters/grok'
 
-export { classifyAgyTool, kindOf, reduceAgyEvent, reduceCursorEvent }
+export { classifyAgyTool, kindOf, reduceAgyEvent, reduceGrokEvent }
 
 export const SNIPPET = 120
 export const PATH_MAX = 60
@@ -21,9 +21,9 @@ export const MSG_RAW_MAX = 2000
 export const LAST_MSG_MAX = 400
 export const STALL_MS = 90_000
 export const SPARK_LEN = 16
-// Cursor and agy stream `.ndjson` from launch. Devin's `.out` exists from
+// Grok and agy stream `.ndjson` from launch. Devin's `.out` exists from
 // launch; `.json` / `.err` / `.exit` are not run anchors.
-export const RUN_FILE = /^exec-run-(cursor|agy)-(\d+)\.ndjson$|^exec-run-devin-(\d+)\.out$/
+export const RUN_FILE = /^exec-run-(grok|agy)-(\d+)\.ndjson$|^exec-run-devin-(\d+)\.out$/
 
 export type Obj = Record<string, unknown>
 
@@ -45,7 +45,7 @@ export function emptyCounts(): KindCounts {
   }
 }
 
-export function emptyRun(n: number, backend: Backend = 'cursor'): Run {
+export function emptyRun(n: number, backend: Backend = 'grok'): Run {
   return {
     n,
     backend,
@@ -179,7 +179,7 @@ export function bumpCount(run: Run, kind: TimelineKind): KindCounts {
   }
 }
 
-const tailOf = (text: string, max: number): string => {
+export const tailOf = (text: string, max: number): string => {
   const flat = text.replace(/\s+/g, ' ').replace(CONTROL_CHARS, '').trim()
   return flat.length > max ? `…${flat.slice(-(max - 1))}` : flat
 }
@@ -212,7 +212,7 @@ export function appendMessage(run: Run, chunk: string): Run {
   )
 }
 
-// A complete assistant message (Cursor repeats the streamed deltas as one
+// A complete assistant message (Grok repeats the streamed deltas as one
 // final event): replaces the open streamed row instead of repeating it.
 export function finishMessage(run: Run, text: string): Run {
   const label = oneLine(text, MSG_MAX)
@@ -265,8 +265,8 @@ export function applyLine(run: Run, line: string): Run {
   // One poisoned line must not wedge the pane: count it as bad and move on.
   try {
     switch (run.backend) {
-      case 'cursor':
-        return reduceCursorEvent(next, event)
+      case 'grok':
+        return reduceGrokEvent(next, event)
       case 'agy':
         return reduceAgyEvent(next, event)
       case 'devin':
@@ -436,8 +436,8 @@ export function sparkline(spark: readonly number[]): string {
 
 export function backendName(backend: Backend): string {
   switch (backend) {
-    case 'cursor':
-      return 'Cursor'
+    case 'grok':
+      return 'Grok'
     case 'agy':
       return 'Antigravity'
     case 'devin':
@@ -453,13 +453,13 @@ export function backendName(backend: Backend): string {
 // Devin's resume is a full flagged invocation, not a one-liner, so it gets none.
 export function resumeCommand(run: Run): string | null {
   if (!run.sessionId || run.backend === 'devin' || !isCopyableId(run.sessionId)) return null
-  return run.backend === 'agy' ? `agy --conversation ${run.sessionId}` : `agent --resume ${run.sessionId}`
+  return run.backend === 'agy' ? `agy --conversation ${run.sessionId}` : `grok --resume ${run.sessionId}`
 }
 
 export function paneTitle(backend: Backend): string {
   switch (backend) {
-    case 'cursor':
-      return 'Cursor run'
+    case 'grok':
+      return 'Grok run'
     case 'agy':
       return 'Antigravity run'
     case 'devin':
@@ -572,7 +572,7 @@ export function historyRecord(run: Run, now: number): HistoryRecord | null {
   }
 }
 
-const BACKENDS: readonly string[] = ['cursor', 'agy', 'devin']
+const BACKENDS: readonly string[] = ['grok', 'agy', 'devin']
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 const str = (value: unknown, max: number): string | null =>
   typeof value === 'string' && value !== '' ? oneLine(value, max) : null

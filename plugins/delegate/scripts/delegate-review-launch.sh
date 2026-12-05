@@ -46,7 +46,7 @@ validate_root() {
 }
 
 validate_rid() {
-  [[ "$1" =~ ^(cursor|agy|devin|final)-[0-9]+$ ]] || die_usage
+  [[ "$1" =~ ^(grok|agy|devin|final)-[0-9]+$ ]] || die_usage
 }
 
 snap_path() {
@@ -419,13 +419,16 @@ build_review_argv() {
   local runner=$1 root=$2 rid=$3 model=$4 prompt
   prompt=$(review_prompt "$rid")
   argv=()
-  # cursor, agy and devin cannot disable MCP per run, so no MCP flag is added
+  # grok, agy and devin cannot disable MCP per run, so no MCP flag is added
   # for them; see the delegate README threat model. Only claude-headless
   # drops MCP (--strict-mcp-config), unless DELEGATE_MCP=1.
   case "$runner" in
-    cursor-ask)
+    grok-ask)
       argv=(
-        agent -p --mode=ask --trust --workspace "$root"
+        grok -p --permission-mode plan
+        --deny 'Bash(git push*)' --deny 'Bash(git commit*)'
+        --deny 'Read(~/.ssh/**)' --deny 'Read(~/.aws/**)' --deny 'Read(~/.config/gh/**)'
+        --trust --cwd "$root"
         --output-format text --model "$model"
         "$prompt"
       )
@@ -446,7 +449,7 @@ build_review_argv() {
     claude-headless)
       argv=(
         claude -p --model "$model" --effort medium
-        --permission-mode plan --tools Read,Grep,Glob,Bash
+        --permission-mode plan --tools 'Read,Grep,Glob,Bash'
         --output-format text
       )
       [[ "${DELEGATE_MCP:-}" == 1 ]] || argv+=(--strict-mcp-config)

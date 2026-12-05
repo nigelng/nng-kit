@@ -126,7 +126,7 @@ guard_file() {
 
 clean_repo="$work/clean"
 new_repo "$clean_repo"
-for rid in cursor-1 agy-2 devin-3 final-4; do
+for rid in grok-1 agy-2 devin-3 final-4; do
   run_cmd bash "$SCRIPT" snapshot "$clean_repo" "$rid"
   assert_rc "snapshot $rid exits 0" 0
   assert_stdout_empty "snapshot $rid no stdout"
@@ -156,10 +156,10 @@ new_repo "$mod_repo"
 printf 'line1\nline2\n' >"$mod_repo/tracked.txt"
 commit_paths "$mod_repo" add-tracked tracked.txt
 cp "$mod_repo/tracked.txt" "$work/tracked-orig"
-run_cmd bash "$SCRIPT" snapshot "$mod_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$mod_repo" grok-1
 assert_rc "mod snapshot exits 0" 0
 printf 'nope\n' >"$mod_repo/tracked.txt"
-run_cmd bash "$SCRIPT" check "$mod_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$mod_repo" grok-1
 assert_rc "mod check exits 0" 0
 assert_jq "mod reverted" '.clean == false and .reverted == ["tracked.txt"] and .removed == [] and .head_moved == false'
 if cmp -s "$work/tracked-orig" "$mod_repo/tracked.txt"; then
@@ -172,10 +172,10 @@ fi
 
 create_repo="$work/create"
 new_repo "$create_repo"
-run_cmd bash "$SCRIPT" snapshot "$create_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$create_repo" grok-1
 assert_rc "create snapshot exits 0" 0
 printf 'hi\n' >"$create_repo/created.txt"
-run_cmd bash "$SCRIPT" check "$create_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$create_repo" grok-1
 assert_rc "create check exits 0" 0
 assert_jq "create removed" '.clean == false and .removed == ["created.txt"] and .reverted == []'
 if [[ ! -e "$create_repo/created.txt" ]]; then
@@ -193,11 +193,11 @@ printf 'R\n' >"$ren_repo/ren.txt"
 commit_paths "$ren_repo" add-ren del.txt ren.txt
 cp "$ren_repo/del.txt" "$work/del-orig"
 cp "$ren_repo/ren.txt" "$work/ren-orig"
-run_cmd bash "$SCRIPT" snapshot "$ren_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$ren_repo" grok-1
 assert_rc "ren snapshot exits 0" 0
 rm -f "$ren_repo/del.txt"
 mv "$ren_repo/ren.txt" "$ren_repo/ren2.txt"
-run_cmd bash "$SCRIPT" check "$ren_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$ren_repo" grok-1
 assert_rc "ren check exits 0" 0
 assert_jq "ren reverted and removed" \
   '.reverted | sort == ["del.txt","ren.txt"]' 
@@ -217,10 +217,10 @@ printf 'other\n' >"$dirty_repo/other"
 commit_paths "$dirty_repo" add-dirty tracked other
 printf 'dirty\n' >"$dirty_repo/tracked"
 printf 'free\n' >"$dirty_repo/extra"
-run_cmd bash "$SCRIPT" snapshot "$dirty_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$dirty_repo" grok-1
 assert_rc "dirty snapshot exits 0" 0
 printf 'changed\n' >"$dirty_repo/other"
-run_cmd bash "$SCRIPT" check "$dirty_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$dirty_repo" grok-1
 assert_rc "dirty check exits 0" 0
 assert_jq "dirty reverts only the reviewer edit" '.reverted == ["other"] and .removed == []'
 assert_file "dirty file survives" "$dirty_repo/tracked" $'dirty\n'
@@ -234,11 +234,11 @@ new_repo "$stage_repo"
 printf 'base\n' >"$stage_repo/f"
 commit_paths "$stage_repo" add-f f
 printf 'dirty\n' >"$stage_repo/f"
-run_cmd bash "$SCRIPT" snapshot "$stage_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$stage_repo" grok-1
 assert_rc "stage snapshot exits 0" 0
-snap_index=$(sed -n 's/^index=//p' "$(snap_file "$stage_repo" cursor-1)")
+snap_index=$(sed -n 's/^index=//p' "$(snap_file "$stage_repo" grok-1)")
 git -C "$stage_repo" add f
-run_cmd bash "$SCRIPT" check "$stage_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$stage_repo" grok-1
 assert_rc "stage check exits 0" 0
 assert_jq "stage index restored" '.index_restored == true and .head_moved == false and .reverted == [] and .removed == [] and .clean == false'
 assert_file "staged file content untouched" "$stage_repo/f" $'dirty\n'
@@ -287,15 +287,15 @@ fi
 
 tmp_repo="$work/tmp"
 new_repo "$tmp_repo"
-run_cmd bash "$SCRIPT" snapshot "$tmp_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$tmp_repo" grok-1
 assert_rc "tmp snapshot exits 0" 0
 printf 'secret\n' >"$tmp_repo/.claude/tmp/note"
-printf 'x\n' >"$tmp_repo/.claude/tmp/exec-review-cursor-1-extra"
-run_cmd bash "$SCRIPT" check "$tmp_repo" cursor-1
+printf 'x\n' >"$tmp_repo/.claude/tmp/exec-review-grok-1-extra"
+run_cmd bash "$SCRIPT" check "$tmp_repo" grok-1
 assert_rc "tmp check exits 0" 0
 assert_jq "tmp clean" '.clean == true and .reverted == [] and .removed == []'
 assert_file "tmp note kept" "$tmp_repo/.claude/tmp/note" $'secret\n'
-assert_file "tmp extra kept" "$tmp_repo/.claude/tmp/exec-review-cursor-1-extra" $'x\n'
+assert_file "tmp extra kept" "$tmp_repo/.claude/tmp/exec-review-grok-1-extra" $'x\n'
 
 # --- scope: outside / protected / untracked; legacy outside empty; absolute plan excluded ---
 
@@ -364,11 +364,11 @@ printf 'new\n' >"$case_repo/créated.txt"
 run_cmd bash "$SCRIPT" scope "$case_repo" HEAD '{"map":"v2","files_union":[]}' "$case_repo/plan.md"
 assert_rc "case scope exits 0" 0
 assert_jq "case scope protected" '.protected == ["clAudE.md"]'
-run_cmd bash "$SCRIPT" snapshot "$case_repo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$case_repo" grok-1
 assert_rc "case snapshot exits 0" 0
 printf 'z\n' >"$case_repo/clAudE.md"
 printf 'more\n' >"$case_repo/créated-2.txt"
-run_cmd bash "$SCRIPT" check "$case_repo" cursor-1
+run_cmd bash "$SCRIPT" check "$case_repo" grok-1
 assert_rc "case check exits 0" 0
 assert_jq "case check reverted and removed" '.reverted == ["clAudE.md"] and .removed == ["créated-2.txt"]'
 
@@ -376,27 +376,27 @@ assert_jq "case check reverted and removed" '.reverted == ["clAudE.md"] and .rem
 
 run_cmd bash "$SCRIPT" snapshot "$clean_repo" nope
 assert_rc "bad rid exits 2" 2
-run_cmd bash "$SCRIPT" snapshot "$clean_repo" cursor-
+run_cmd bash "$SCRIPT" snapshot "$clean_repo" grok-
 assert_rc "rid missing digits exits 2" 2
 run_cmd bash "$SCRIPT" snapshot "$clean_repo" final-
 assert_rc "final rid missing digits exits 2" 2
 run_cmd bash "$SCRIPT" check "$clean_repo" 'devin-'
 assert_rc "bad check rid exits 2" 2
 mkdir -p "$work/notrepo"
-run_cmd bash "$SCRIPT" snapshot "$work/notrepo" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$work/notrepo" grok-1
 assert_rc "non-repo root exits 2" 2
-run_cmd bash "$SCRIPT" snapshot relative-root cursor-1
+run_cmd bash "$SCRIPT" snapshot relative-root grok-1
 assert_rc "relative root exits 2" 2
 mkdir -p "$clean_repo/sub"
-run_cmd bash "$SCRIPT" snapshot "$clean_repo/sub" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$clean_repo/sub" grok-1
 assert_rc "subdir root exits 2" 2
-run_cmd bash "$SCRIPT" snapshot "$clean_repo/README.md" cursor-1
+run_cmd bash "$SCRIPT" snapshot "$clean_repo/README.md" grok-1
 assert_rc "file root exits 2" 2
-run_cmd bash "$SCRIPT" check "$clean_repo" cursor-99
+run_cmd bash "$SCRIPT" check "$clean_repo" grok-99
 assert_rc "check without snap exits 2" 2
 printf 'head=--bad\nbranch=refs/heads/main\nindex=0123456789abcdef0123456789abcdef01234567\nwork=0123456789abcdef0123456789abcdef01234567\n' \
-  >"$(snap_file "$clean_repo" cursor-98)"
-run_cmd bash "$SCRIPT" check "$clean_repo" cursor-98
+  >"$(snap_file "$clean_repo" grok-98)"
+run_cmd bash "$SCRIPT" check "$clean_repo" grok-98
 assert_rc "check with malformed snap hash exits 2" 2
 run_cmd bash "$SCRIPT" scope "$clean_repo" not-a-rev "$work/rows-v2.json" "$plan_abs"
 assert_rc "bad base exits 2" 2
@@ -433,25 +433,28 @@ commit_paths "$run_repo" add-tracked tracked.txt
 cursor_model=claude-opus-5-5-medium
 agy_model=claude-opus-5-5-medium
 devin_model=fusion-claude-opus-5-5-medium-sidekick-swe-2-flash-max
-cursor_prompt=$(prompt_for cursor-1)
+cursor_prompt=$(prompt_for grok-1)
 agy_prompt=$(prompt_for agy-2)
 devin_prompt=$(prompt_for devin-3)
 claude_model=claude-opus-5-5
 claude_prompt=$(prompt_for final-20)
 
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
-assert_rc "cursor --print exits 0" 0
-assert_stderr_empty "cursor --print no stderr"
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
+assert_rc "grok --print exits 0" 0
+assert_stderr_empty "grok --print no stderr"
 want=$(printf '%s\n' \
-  agent -p --mode=ask --trust --workspace "$run_repo" \
+  grok -p --permission-mode plan \
+  --deny 'Bash(git push*)' --deny 'Bash(git commit*)' \
+  --deny 'Read(~/.ssh/**)' --deny 'Read(~/.aws/**)' --deny 'Read(~/.config/gh/**)' \
+  --trust --cwd "$run_repo" \
   --output-format text --model "$cursor_model" \
   "$cursor_prompt")
 want=${want%$'\n'}
-assert_stdout_eq "cursor --print argv" "$want"
+assert_stdout_eq "grok --print argv" "$want"
 if [[ ! -e "$run_repo/.claude" ]]; then
-  pass "cursor --print writes nothing"
+  pass "grok --print writes nothing"
 else
-  fail "cursor --print writes nothing"
+  fail "grok --print writes nothing"
 fi
 
 run_cmd bash "$SCRIPT" run --print agy-plan "$run_repo" agy-2 "$agy_model"
@@ -470,7 +473,7 @@ want=$(printf '%s\n' \
   "--print=${devin_prompt}")
 want=${want%$'\n'}
 assert_stdout_eq "devin --print argv" "$want"
-if [[ "$LAST_OUT" != *dangerous* && "$LAST_OUT" != *--force* && "$LAST_OUT" != *dangerously-skip-permissions* ]]; then
+if [[ "$LAST_OUT" != *dangerous* && "$LAST_OUT" != *--force* && "$LAST_OUT" != *--always-approve* && "$LAST_OUT" != *dangerously-skip-permissions* ]]; then
   pass "review argv has no write-mode flags"
 else
   fail "review argv has no write-mode flags"
@@ -508,30 +511,30 @@ if [[ "$LAST_OUT" == *"gemini-4-neon-xhigh"* ]]; then
 else
   fail "devin non-fusion pin reaches --model"
 fi
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$devin_model"
-assert_rc "cursor refuses fusion- prefix" 2
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$devin_model"
+assert_rc "grok refuses fusion- prefix" 2
 run_cmd bash "$SCRIPT" run --print agy-plan "$run_repo" agy-2 "$devin_model"
 assert_rc "agy refuses fusion- prefix" 2
 run_cmd bash "$SCRIPT" run --print claude-headless "$run_repo" final-20 "$devin_model"
 assert_rc "claude refuses fusion- prefix" 2
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 'bad model'
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 'bad model'
 assert_rc "invalid model exits 2" 2
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 '-bad-flag'
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 '-bad-flag'
 assert_rc "leading-hyphen model exits 2" 2
-run_cmd bash "$SCRIPT" run --print cursor "$run_repo" cursor-1 "$cursor_model"
+run_cmd bash "$SCRIPT" run --print grok "$run_repo" grok-1 "$cursor_model"
 assert_rc "unknown runner exits 2" 2
-run_cmd bash "$SCRIPT" run --print claude-task "$run_repo" cursor-1 "$cursor_model"
+run_cmd bash "$SCRIPT" run --print claude-task "$run_repo" grok-1 "$cursor_model"
 assert_rc "registry runner without argv arm exits 2" 2
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" nope "$cursor_model"
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" nope "$cursor_model"
 assert_rc "run bad rid exits 2" 2
-run_cmd bash "$SCRIPT" run --print cursor-ask relative-root cursor-1 "$cursor_model"
+run_cmd bash "$SCRIPT" run --print grok-ask relative-root grok-1 "$cursor_model"
 assert_rc "run relative root exits 2" 2
 mkdir -p "$work/notrepo-run"
-run_cmd bash "$SCRIPT" run --print cursor-ask "$work/notrepo-run" cursor-1 "$cursor_model"
+run_cmd bash "$SCRIPT" run --print grok-ask "$work/notrepo-run" grok-1 "$cursor_model"
 assert_rc "run non-repo root exits 2" 2
-run_cmd env DELEGATE_REVIEW_TIMEOUT=bad bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+run_cmd env DELEGATE_REVIEW_TIMEOUT=bad bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 assert_rc "bad DELEGATE_REVIEW_TIMEOUT exits 2" 2
-run_cmd env DELEGATE_REVIEW_TIMEOUT=30 bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+run_cmd env DELEGATE_REVIEW_TIMEOUT=30 bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 assert_rc "unitless DELEGATE_REVIEW_TIMEOUT exits 2" 2
 if [[ ! -e "$run_repo/.claude" ]]; then
   pass "rejected run --print writes nothing"
@@ -545,18 +548,18 @@ write_brief() {
   printf 'brief %s\n' "$rid" >"$dir/.claude/tmp/exec-review-${rid}-brief.md"
 }
 
-run_cmd bash "$SCRIPT" run cursor-ask "$run_repo" cursor-9 "$cursor_model"
+run_cmd bash "$SCRIPT" run grok-ask "$run_repo" grok-9 "$cursor_model"
 assert_rc "missing brief exits 2" 2
-if [[ ! -e "$run_repo/.claude/tmp/exec-review-cursor-9.snap" && ! -e "$run_repo/.claude/tmp/exec-review-cursor-9.exit" ]]; then
+if [[ ! -e "$run_repo/.claude/tmp/exec-review-grok-9.snap" && ! -e "$run_repo/.claude/tmp/exec-review-grok-9.exit" ]]; then
   pass "missing brief writes no snap"
 else
   fail "missing brief writes no snap"
 fi
 write_brief "$run_repo" devin-1
-write_brief "$run_repo" cursor-1
-run_cmd bash "$SCRIPT" run cursor-ask "$run_repo" cursor-1 "$devin_model"
-assert_rc "run rejects cursor fusion- model" 2
-if [[ ! -e "$run_repo/.claude/tmp/exec-review-cursor-1.snap" ]]; then
+write_brief "$run_repo" grok-1
+run_cmd bash "$SCRIPT" run grok-ask "$run_repo" grok-1 "$devin_model"
+assert_rc "run rejects grok fusion- model" 2
+if [[ ! -e "$run_repo/.claude/tmp/exec-review-grok-1.snap" ]]; then
   pass "fusion rejection writes no snap"
 else
   fail "fusion rejection writes no snap"
@@ -565,7 +568,7 @@ fi
 # --- NNG_KIT_TIERS override: malformed and extended registries ---
 
 printf '{not json' >"$work/tiers-bad.json"
-run_cmd env NNG_KIT_TIERS="$work/tiers-bad.json" bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+run_cmd env NNG_KIT_TIERS="$work/tiers-bad.json" bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 assert_rc "malformed tiers override --print exits 2" 2
 if [[ "$LAST_ERR" == *"REFUSE: tiers.sh runners failed"* ]]; then
   pass "malformed tiers override prints REFUSE"
@@ -573,21 +576,21 @@ else
   fail "malformed tiers override prints REFUSE"
 fi
 
-write_brief "$run_repo" cursor-10
-run_cmd env NNG_KIT_TIERS="$work/tiers-bad.json" bash "$SCRIPT" run cursor-ask "$run_repo" cursor-10 "$cursor_model"
+write_brief "$run_repo" grok-10
+run_cmd env NNG_KIT_TIERS="$work/tiers-bad.json" bash "$SCRIPT" run grok-ask "$run_repo" grok-10 "$cursor_model"
 assert_rc "malformed tiers override run exits 2" 2
-if [[ ! -e "$run_repo/.claude/tmp/exec-review-cursor-10.md" && ! -e "$run_repo/.claude/tmp/exec-review-cursor-10.exit" && ! -e "$run_repo/.claude/tmp/exec-review-cursor-10.snap" && ! -e "$run_repo/.claude/tmp/exec-review-cursor-10.guard.json" ]]; then
+if [[ ! -e "$run_repo/.claude/tmp/exec-review-grok-10.md" && ! -e "$run_repo/.claude/tmp/exec-review-grok-10.exit" && ! -e "$run_repo/.claude/tmp/exec-review-grok-10.snap" && ! -e "$run_repo/.claude/tmp/exec-review-grok-10.guard.json" ]]; then
   pass "malformed tiers override writes no launch artifacts"
 else
   fail "malformed tiers override writes no launch artifacts"
 fi
 
 cat >"$work/tiers-extra.json" <<'EOF'
-{"tools":{"cursor":{"reviewRunners":{"cursor-extra":{"tier":"top-review","mode":"ask"}}}}}
+{"tools":{"grok":{"reviewRunners":{"grok-extra":{"tier":"top-review","mode":"ask"}}}}}
 EOF
-run_cmd env NNG_KIT_TIERS="$work/tiers-extra.json" bash "$SCRIPT" run --print cursor-extra "$run_repo" cursor-1 "$cursor_model"
+run_cmd env NNG_KIT_TIERS="$work/tiers-extra.json" bash "$SCRIPT" run --print grok-extra "$run_repo" grok-1 "$cursor_model"
 assert_rc "override runner without argv arm exits 2" 2
-run_cmd env NNG_KIT_TIERS="$work/tiers-extra.json" bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+run_cmd env NNG_KIT_TIERS="$work/tiers-extra.json" bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 assert_rc "override keeps existing runners" 0
 
 # --- PATH stubs: argv echo, revert, timeout ceiling ---
@@ -630,32 +633,32 @@ chmod +x "$runpath/claude"
 timeout_log="$work/timeout.args"
 bash_bin=$(command -v bash)
 
-run_cmd bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+run_cmd bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 cursor_print=$(strip_env_prefix <<<"$LAST_OUT")
 rm -f "$timeout_log"
 run_cmd env PATH="$runpath" STUB_TIMEOUT_LOG="$timeout_log" \
   DELEGATE_TIMEOUT=1s STUB_RC=0 STUB_STDOUT="$pass_trailer" STUB_STDERR=$'tool-err\n' \
-  "$bash_bin" "$SCRIPT" run cursor-ask "$run_repo" cursor-1 "$cursor_model"
-assert_rc "cursor run exits 0" 0
-assert_jq "cursor run guard clean" '.clean == true and .reverted == [] and .removed == []'
-assert_file "cursor stdout captured" "$run_repo/.claude/tmp/exec-review-cursor-1.md" "$pass_trailer"
-assert_file "cursor stderr captured" "$run_repo/.claude/tmp/exec-review-cursor-1.err" $'tool-err\n'
-if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-cursor-1.exit")" == 0 ]]; then
-  pass "cursor .exit is 0"
+  "$bash_bin" "$SCRIPT" run grok-ask "$run_repo" grok-1 "$cursor_model"
+assert_rc "grok run exits 0" 0
+assert_jq "grok run guard clean" '.clean == true and .reverted == [] and .removed == []'
+assert_file "grok stdout captured" "$run_repo/.claude/tmp/exec-review-grok-1.md" "$pass_trailer"
+assert_file "grok stderr captured" "$run_repo/.claude/tmp/exec-review-grok-1.err" $'tool-err\n'
+if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-grok-1.exit")" == 0 ]]; then
+  pass "grok .exit is 0"
 else
-  fail "cursor .exit is 0"
+  fail "grok .exit is 0"
 fi
 got_log=$(tail -n +3 "$timeout_log" | strip_env_prefix)
 want_log="$cursor_print"
 if [[ "$(head -2 "$timeout_log")" == $'--kill-after=2m\n30m' && "$got_log" == "$want_log" ]]; then
-  pass "cursor run argv matches --print and default ceiling"
+  pass "grok run argv matches --print and default ceiling"
 else
   LAST_OUT=$got_log
-  fail "cursor run argv matches --print and default ceiling"
+  fail "grok run argv matches --print and default ceiling"
 fi
-run_cmd bash "$SCRIPT" verdict "$run_repo" cursor-1
-assert_rc "cursor happy verdict exits 0" 0
-assert_jq "cursor happy verdict" \
+run_cmd bash "$SCRIPT" verdict "$run_repo" grok-1
+assert_rc "grok happy verdict exits 0" 0
+assert_jq "grok happy verdict" \
   '.ok == true and .verdict == "PASS" and .blocking == 0 and .important == 0 and .nit == 0 and .timed_out == false and .guard_clean == true and .reasons == [] and (.blocking | type == "number")'
 
 write_brief "$run_repo" agy-2
@@ -721,41 +724,41 @@ assert_rc "claude stub write verdict exits 0" 0
 assert_jq "claude stub write guard tripped" \
   '.ok == false and .verdict == "PASS" and .guard_clean == false and .timed_out == false and .reasons == ["guard tripped"]'
 
-write_brief "$run_repo" cursor-4
+write_brief "$run_repo" grok-4
 rm -f "$timeout_log"
 run_cmd env PATH="$runpath" STUB_TIMEOUT_LOG="$timeout_log" \
   STUB_RC=0 STUB_STDOUT="$pass_trailer" \
   STUB_WRITE="$run_repo/tracked.txt" STUB_BODY=$'dirty\n' \
-  "$bash_bin" "$SCRIPT" run cursor-ask "$run_repo" cursor-4 "$cursor_model"
+  "$bash_bin" "$SCRIPT" run grok-ask "$run_repo" grok-4 "$cursor_model"
 assert_rc "stub write run exits 0" 0
 assert_jq "stub write reverted" '.clean == false and .reverted == ["tracked.txt"] and .removed == []'
 assert_file "stub write restored byte-exact" "$run_repo/tracked.txt" $'base\n'
-run_cmd bash "$SCRIPT" verdict "$run_repo" cursor-4
+run_cmd bash "$SCRIPT" verdict "$run_repo" grok-4
 assert_rc "stub write verdict exits 0" 0
 assert_jq "stub write guard tripped" \
   '.ok == false and .verdict == "PASS" and .guard_clean == false and .timed_out == false and .reasons == ["guard tripped"]'
 
-write_brief "$run_repo" cursor-5
+write_brief "$run_repo" grok-5
 rm -f "$timeout_log"
 run_cmd env PATH="$runpath" STUB_TIMEOUT_LOG="$timeout_log" \
   STUB_RC=124 STUB_STDOUT="$pass_trailer" \
-  "$bash_bin" "$SCRIPT" run cursor-ask "$run_repo" cursor-5 "$cursor_model"
+  "$bash_bin" "$SCRIPT" run grok-ask "$run_repo" grok-5 "$cursor_model"
 assert_rc "timeout run exits 0" 0
-if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-cursor-5.exit")" == 124 ]]; then
+if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-grok-5.exit")" == 124 ]]; then
   pass "timeout .exit is 124"
 else
   fail "timeout .exit is 124"
 fi
-run_cmd bash "$SCRIPT" verdict "$run_repo" cursor-5
+run_cmd bash "$SCRIPT" verdict "$run_repo" grok-5
 assert_rc "timeout verdict exits 0" 0
 assert_jq "timeout 124" \
   '.ok == false and .timed_out == true and .guard_clean == true and .verdict == "PASS" and .reasons == ["exit 124", "timeout ceiling"]'
 
-write_brief "$run_repo" cursor-6
+write_brief "$run_repo" grok-6
 rm -f "$timeout_log"
 run_cmd env PATH="$runpath" STUB_TIMEOUT_LOG="$timeout_log" \
   DELEGATE_REVIEW_TIMEOUT=5s STUB_RC=0 STUB_STDOUT="$pass_trailer" \
-  "$bash_bin" "$SCRIPT" run cursor-ask "$run_repo" cursor-6 "$cursor_model"
+  "$bash_bin" "$SCRIPT" run grok-ask "$run_repo" grok-6 "$cursor_model"
 assert_rc "override ceiling run exits 0" 0
 if [[ "$(sed -n '2p' "$timeout_log")" == 5s ]]; then
   pass "DELEGATE_REVIEW_TIMEOUT overrides the ceiling"
@@ -782,11 +785,11 @@ else
   fail "review --print shows no values and no outside names"
 fi
 
-clean_print bash "$SCRIPT" run --print cursor-ask "$run_repo" cursor-1 "$cursor_model"
+clean_print bash "$SCRIPT" run --print grok-ask "$run_repo" grok-1 "$cursor_model"
 if grep -qx 'CURSOR_API_KEY=<set>' <<<"$LAST_OUT"; then
-  pass "cursor review passes registry authEnv CURSOR_API_KEY"
+  pass "grok review passes registry authEnv CURSOR_API_KEY"
 else
-  fail "cursor review passes registry authEnv CURSOR_API_KEY"
+  fail "grok review passes registry authEnv CURSOR_API_KEY"
 fi
 clean_print bash "$SCRIPT" run --print agy-plan "$run_repo" agy-2 "$agy_model"
 if ! grep -q 'CURSOR_API_KEY' <<<"$LAST_OUT"; then
@@ -839,7 +842,7 @@ assert_rc "bad authEnv name exits 2" 2
 # The runner→tool mapping comes from the registry: a tool earlier in
 # planningOrder that also lists agy-plan owns it, so its authEnv applies.
 cat >"$work/tiers-runner-owner.json" <<'EOF'
-{"planningOrder":["zz","claude-code","cursor","devin","agy"],
+{"planningOrder":["zz","claude-code","grok","devin","agy"],
  "tools":{"zz":{"enabled":true,"authEnv":["ZZ_TOKEN"],"reviewRunners":{"agy-plan":{"tier":"top-review","mode":"plan"}}}}}
 EOF
 clean_print env NNG_KIT_TIERS="$work/tiers-runner-owner.json" ZZ_TOKEN=z bash "$SCRIPT" run --print agy-plan "$run_repo" agy-2 "$agy_model"
@@ -894,28 +897,28 @@ fi
 # missing timeout → WARN and still runs
 notime="$work/notime"
 link_bins "$notime"
-cp "$stub_body" "$notime/agent"
-chmod +x "$notime/agent"
-write_brief "$run_repo" cursor-8
+cp "$stub_body" "$notime/grok"
+chmod +x "$notime/grok"
+write_brief "$run_repo" grok-8
 rm -f "$timeout_log"
 run_cmd env PATH="$notime" STUB_TIMEOUT_LOG="$timeout_log" STUB_RC=4 STUB_STDOUT="$pass_trailer" \
   DELEGATE_ENV_ALLOW=STUB_TIMEOUT_LOG,STUB_RC,STUB_STDOUT \
-  "$(command -v bash)" "$SCRIPT" run cursor-ask "$run_repo" cursor-8 "$cursor_model"
+  "$(command -v bash)" "$SCRIPT" run grok-ask "$run_repo" grok-8 "$cursor_model"
 assert_rc "missing timeout still exits 0" 0
 if [[ "$LAST_ERR" == "WARN: no timeout binary; running without ceiling" ]]; then
   pass "missing timeout warns"
 else
   fail "missing timeout warns"
 fi
-if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-cursor-8.exit")" == 4 ]]; then
+if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-grok-8.exit")" == 4 ]]; then
   pass "missing timeout runs the cli"
 else
   fail "missing timeout runs the cli"
 fi
-if grep -q -F -- '--mode=ask' "$timeout_log" && ! grep -q -F -- '--kill-after=2m' "$timeout_log"; then
-  pass "missing timeout invoked agent directly"
+if grep -q -F -- '--permission-mode' "$timeout_log" && ! grep -q -F -- '--kill-after=2m' "$timeout_log"; then
+  pass "missing timeout invoked grok directly"
 else
-  fail "missing timeout invoked agent directly"
+  fail "missing timeout invoked grok directly"
 fi
 
 # gtimeout is used when timeout is absent.
@@ -923,13 +926,13 @@ gto="$work/gto"
 link_bins "$gto"
 cp "$stub_body" "$gto/gtimeout"
 chmod +x "$gto/gtimeout"
-write_brief "$run_repo" cursor-7
+write_brief "$run_repo" grok-7
 rm -f "$timeout_log"
 run_cmd env PATH="$gto" STUB_TIMEOUT_LOG="$timeout_log" STUB_RC=6 STUB_STDOUT="$pass_trailer" \
-  "$(command -v bash)" "$SCRIPT" run cursor-ask "$run_repo" cursor-7 "$cursor_model"
+  "$(command -v bash)" "$SCRIPT" run grok-ask "$run_repo" grok-7 "$cursor_model"
 assert_rc "gtimeout run exits 0" 0
 assert_stderr_empty "gtimeout path does not warn"
-if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-cursor-7.exit")" == 6 ]]; then
+if [[ "$(tr -d '[:space:]' <"$run_repo/.claude/tmp/exec-review-grok-7.exit")" == 6 ]]; then
   pass "gtimeout used when timeout is absent"
 else
   fail "gtimeout used when timeout is absent"
@@ -1084,13 +1087,13 @@ printf 'base\n' >"$disabled_repo/tracked.txt"
 commit_paths "$disabled_repo" add-tracked tracked.txt
 
 cat >"$work/tiers-disabled.json" <<'EOF'
-{"tools":{"cursor":{"enabled":false},"devin":{"enabled":false}}}
+{"tools":{"grok":{"enabled":false},"devin":{"enabled":false}}}
 EOF
 cat >"$work/tiers-all-ext-disabled.json" <<'EOF'
-{"tools":{"cursor":{"enabled":false},"devin":{"enabled":false},"agy":{"enabled":false}}}
+{"tools":{"grok":{"enabled":false},"devin":{"enabled":false},"agy":{"enabled":false}}}
 EOF
 cat >"$work/tiers-first-owner-disabled.json" <<'EOF'
-{"planningOrder":["zz","claude-code","cursor","devin","agy"],
+{"planningOrder":["zz","claude-code","grok","devin","agy"],
  "tools":{"zz":{"enabled":false,"authEnv":["ZZ_TOKEN"],"reviewRunners":{"agy-plan":{"tier":"top-review","mode":"plan"}}}}}
 EOF
 
@@ -1119,18 +1122,18 @@ assert_no_review_artifacts() {
   fi
 }
 
-# --print refusals for disabled devin and cursor (default and explicit override model)
+# --print refusals for disabled devin and grok (default and explicit override model)
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print devin-fusion "$disabled_repo" devin-1 "$devin_model"
 assert_refuse_disabled "disabled devin-fusion --print" devin-fusion devin
 
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print devin-fusion "$disabled_repo" devin-1 "fusion-custom-override-1"
 assert_refuse_disabled "disabled devin-fusion --print explicit model" devin-fusion devin
 
-run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print cursor-ask "$disabled_repo" cursor-1 "$cursor_model"
-assert_refuse_disabled "disabled cursor-ask --print" cursor-ask cursor
+run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print grok-ask "$disabled_repo" grok-1 "$cursor_model"
+assert_refuse_disabled "disabled grok-ask --print" grok-ask grok
 
-run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print cursor-ask "$disabled_repo" cursor-1 "custom-override-model"
-assert_refuse_disabled "disabled cursor-ask --print explicit model" cursor-ask cursor
+run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" run --print grok-ask "$disabled_repo" grok-1 "custom-override-model"
+assert_refuse_disabled "disabled grok-ask --print explicit model" grok-ask grok
 
 if [[ ! -e "$disabled_repo/.claude" ]]; then
   pass "disabled --print creates no .claude dir"
@@ -1152,17 +1155,17 @@ else
   fail "disabled devin-fusion run never invokes timeout/CLI"
 fi
 
-write_brief "$disabled_repo" cursor-1
+write_brief "$disabled_repo" grok-1
 rm -f "$timeout_log"
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" PATH="$runpath" STUB_TIMEOUT_LOG="$timeout_log" \
   STUB_RC=0 STUB_STDOUT="$pass_trailer" \
-  "$bash_bin" "$SCRIPT" run cursor-ask "$disabled_repo" cursor-1 "custom-override-model"
-assert_refuse_disabled "disabled cursor-ask run explicit model" cursor-ask cursor
-assert_no_review_artifacts "disabled cursor-ask run" "$disabled_repo" cursor-1
+  "$bash_bin" "$SCRIPT" run grok-ask "$disabled_repo" grok-1 "custom-override-model"
+assert_refuse_disabled "disabled grok-ask run explicit model" grok-ask grok
+assert_no_review_artifacts "disabled grok-ask run" "$disabled_repo" grok-1
 if [[ ! -e "$timeout_log" ]]; then
-  pass "disabled cursor-ask run never invokes timeout/CLI"
+  pass "disabled grok-ask run never invokes timeout/CLI"
 else
-  fail "disabled cursor-ask run never invokes timeout/CLI"
+  fail "disabled grok-ask run never invokes timeout/CLI"
 fi
 
 # agy-plan refused when agy is disabled (both --print and run)
@@ -1181,7 +1184,7 @@ assert_no_review_artifacts "disabled agy-plan run" "$disabled_repo" agy-1
 run_cmd env NNG_KIT_TIERS="$work/tiers-first-owner-disabled.json" bash "$SCRIPT" run --print agy-plan "$disabled_repo" agy-2 "$agy_model"
 assert_refuse_disabled "first-owner disabled refuses runner" agy-plan zz
 
-# claude-headless continues working when cursor, devin, and agy are disabled
+# claude-headless continues working when grok, devin, and agy are disabled
 run_cmd env NNG_KIT_TIERS="$work/tiers-all-ext-disabled.json" bash "$SCRIPT" run --print claude-headless "$disabled_repo" final-1 "$claude_model"
 assert_rc "claude-headless --print succeeds with other tools disabled" 0
 assert_stderr_empty "claude-headless --print no stderr with other tools disabled"
@@ -1195,11 +1198,11 @@ assert_rc "claude-headless run succeeds with other tools disabled" 0
 assert_jq "claude-headless run guard clean with other tools disabled" '.clean == true and .reverted == [] and .removed == []'
 
 # snapshot, check, scope, verdict remain open for disabled tools
-run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" snapshot "$disabled_repo" cursor-2
-assert_rc "snapshot stays open when cursor disabled" 0
-run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" check "$disabled_repo" cursor-2
-assert_rc "check stays open when cursor disabled" 0
-assert_jq "check clean when cursor disabled" '.clean == true'
+run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" snapshot "$disabled_repo" grok-2
+assert_rc "snapshot stays open when grok disabled" 0
+run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" check "$disabled_repo" grok-2
+assert_rc "check stays open when grok disabled" 0
+assert_jq "check clean when grok disabled" '.clean == true'
 run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" scope "$disabled_repo" HEAD '{"map":"v2","files_union":[]}' "$disabled_repo/plan.md"
 assert_rc "scope stays open when tools disabled" 0
 put_review "$disabled_repo" devin-2 "$pass_trailer" true 0

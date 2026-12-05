@@ -1,6 +1,23 @@
 # nng-kit
 
-A plugin marketplace with the `lifecycle` idea-to-shipped skill chain, `delegate` for handing plan waves to headless coding CLIs while Claude Code gates and reviews, `exec-observe` for live status panes of those runs, and `relay` for cross-surface session handoffs. The `lifecycle` skills also run in Cursor, Devin, Antigravity (`agy`), and Windsurf; `relay` also runs in Cursor, Devin, and `agy`.
+A plugin marketplace with the `lifecycle` idea-to-shipped skill chain, `delegate` for handing plan waves to headless coding CLIs while Claude Code gates and reviews, `exec-observe` for live status panes of those runs, and `relay` for cross-surface session handoffs. The `lifecycle` skills also run in Grok Build, Devin, Antigravity (`agy`), and Windsurf; `relay` also runs in Grok Build, Devin, and `agy`.
+
+> [!IMPORTANT]
+> **Cursor is now Grok Build: please move to Grok.** Cursor was renamed Grok Build on 2026-11-30, and the kit now supports only Grok Build (`grok`); the Cursor CLI and the `cursor` tool id are no longer supported. Install Grok Build:
+>
+> ```bash
+> curl -fsSL https://x.ai/cli/unified/install.sh | bash
+> grok --version   # 2.x means you're on Grok Build
+> grok login
+> ```
+>
+> Why move:
+>
+> - `delegate` (0.23.0+) launches `grok`, and `/delegate:execute-via-grok` stops when `grok` is not on `PATH`. The Homebrew `cursor-cli` cask ships the old Cursor CLI, which the kit no longer runs.
+> - The launcher uses Grok's documented flags and passes a `--deny` list that Grok enforces in both sandboxed and `--always-approve` runs. The Cursor CLI ignored its deny list in headless runs.
+> - `exec-observe` reads Grok Build's stream format.
+>
+> Update anything that still says `cursor`: plan rows `delegate:cursor` → `delegate:grok`, `top@cursor-ask` → `top@grok-ask`, and a `tiers.json` override's `tools.cursor` → `tools.grok`. Grok Build still reads Cursor skills and `~/.cursor/mcp.json`, but not Cursor `.mdc` rules (it loads only `*.md` rules, e.g. `~/.grok/rules/`), so copy any you rely on. See [CHANGELOG.md](CHANGELOG.md).
 
 Source of truth is the `nng-kit/` folder of the private source repo; this repo is snapshot-synced by CI on each merge, so open changes there, not here. Notable changes live in [CHANGELOG.md](CHANGELOG.md).
 
@@ -48,7 +65,7 @@ flowchart TB
   subgraph ExecReview["Execute & Critique (feature branch unless finish=none)"]
     direction TB
     S4["Stage 4: /execute-plan<br/>wave subagents · delegate-verify.sh<br/>independent review (mid → top) · fingerprint"]
-    Del[["delegate plugin (Claude Code)<br/>/delegate:execute-via-cursor / agy / devin<br/>/delegate:review · watched by /exec"]]
+    Del[["delegate plugin (Claude Code)<br/>/delegate:execute-via-grok / agy / devin<br/>/delegate:review · watched by /exec"]]
     S5["Stage 5: /critique change<br/>whole-branch diff · lean mid + verify gate<br/>closing top + security pass · Verification"]
 
     S4 <-->|"delegate=run: checkpoint commits + loop<br/>delegate=print: print Dispatch and downgrade"| Del
@@ -77,7 +94,7 @@ flowchart TB
   S6 -. "after finish=pr" .-> Addr
   S6 -. "optional" .-> Retro
 
-  Relay[["Cross-cutting: /relay:save · pickup · check · discard<br/>session handoff across Claude Code, Cursor, Devin, agy & chat"]]
+  Relay[["Cross-cutting: /relay:save · pickup · check · discard<br/>session handoff across Claude Code, Grok Build, Devin, agy & chat"]]
 
   style Planning fill:none,stroke:#6c8ebf,stroke-width:1.5px
   style ExecReview fill:none,stroke:#82b366,stroke-width:1.5px
@@ -97,7 +114,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
 | `lifecycle` | 0.29.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
-| `delegate` | 0.22.0 | Hands plan waves to Cursor (`agent`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
+| `delegate` | 0.23.0 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
 | `exec-observe` | 0.6.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
 | `relay` | 0.6.0 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
 
@@ -132,7 +149,7 @@ claude plugin install delegate@nng-kit
 claude plugin install exec-observe@nng-kit
 ```
 
-Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-cursor`, …
+Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-grok`, …
 
 ### Other surfaces
 
@@ -140,11 +157,11 @@ Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/re
 | --- | --- | --- |
 | **Claude Code (per-repo / Cloud)** | `lifecycle`, `relay` | Add `extraKnownMarketplaces` + `enabledPlugins` in `.claude/settings.json` |
 | **Devin** | `lifecycle`, `relay` | Web app (**Customize → Plugins** → `nigelng/nng-kit#plugins/lifecycle` & `#plugins/relay`) + symlink `host-profiles/devin/kit-*.md` into `~/.config/devin/agents/` |
-| **Cursor** | `lifecycle`, `relay` | Import `https://github.com/nigelng/nng-kit` via **Customize → From GitHub Repository** (personal) or **Team Marketplaces**, or vendor with `vendor-skills.sh` |
+| **Grok Build** (formerly Cursor) | `lifecycle`, `relay` | Import `https://github.com/nigelng/nng-kit` via **Customize → From GitHub Repository** (personal) or **Team Marketplaces**, or vendor with `vendor-skills.sh` |
 | **Antigravity (`agy`)** | `lifecycle`, `relay` | `agy plugin install <nng-kit>/plugins/lifecycle` (and `plugins/relay`) |
 | **Windsurf / plain skills** | `lifecycle` | Symlink `plugins/lifecycle/skills/<name>/` into `~/.agents/skills/` and tool skills dir |
 
-Full step-by-step instructions (including Devin profiles, Cursor Cloud Agents & vendoring CI action, `delegate` CLI prerequisites, and `relay` remote storage) are in [plugins/lifecycle/INSTALL.md](plugins/lifecycle/INSTALL.md), [plugins/delegate/README.md](plugins/delegate/README.md#prerequisites), and [plugins/relay/README.md](plugins/relay/README.md).
+Full step-by-step instructions (including Devin profiles, Grok Build Cloud Agents & vendoring CI action, `delegate` CLI prerequisites, and `relay` remote storage) are in [plugins/lifecycle/INSTALL.md](plugins/lifecycle/INSTALL.md), [plugins/delegate/README.md](plugins/delegate/README.md#prerequisites), and [plugins/relay/README.md](plugins/relay/README.md).
 
 ## Configuration
 
@@ -168,8 +185,8 @@ Skills resolve models by role rather than hardcoding model slugs. Shipped pins l
 
 Key override keys in `~/.config/nng-kit/tiers.json`:
 
-- `host` — default host tool (`"claude-code"` shipped; `"cursor"`, `"devin"`, or `"agy"`).
-- `planningOrder` — fallback order across tools when `top-plan` is exhausted (`["claude-code", "cursor", "devin", "agy"]`).
+- `host` — default host tool (`"claude-code"` shipped; `"grok"`, `"devin"`, or `"agy"`; `"cursor"` still reads as `"grok"`).
+- `planningOrder` — fallback order across tools when `top-plan` is exhausted (`["claude-code", "grok", "devin", "agy"]`).
 - `tools.<id>.enabled` — enable or disable a tool (`true` / `false`).
 - `tools.<id>.until` and row `until` (`YYYY-MM-DD`) — expiry date; expired entries are skipped and logged.
 - `tools.<id>.tiers.<tier>` — ordered pin array of `{model, role?, until?, note?}` (`role` is `"implement"` or `"review"`).
@@ -212,7 +229,7 @@ bash plugins/delegate/scripts/tiers.sh policy
 bash plugins/delegate/scripts/tiers.sh headless
 ```
 
-Advisor: not configured by the kit. In Claude Code set `advisorModel` in `settings.json`; in Cursor install the Advisor plugin and run `/advisor <slug>` per project.
+Advisor: not configured by the kit. In Claude Code set `advisorModel` in `settings.json`; in Grok Build install the Advisor plugin and run `/advisor <slug>` per project.
 
 ### Guardrail policy (`.conduct`)
 
@@ -238,7 +255,7 @@ Hard safety rules (no commits/pushes to default branch, no force-push/`--no-veri
 
 ### Enable or disable a tool
 
-All four tools (`claude-code`, `cursor`, `devin`, `agy`) ship enabled (`enabled: true`; `cursor`, `devin`, and `agy` ship with `delegate: true`). Disable any tool you do not use on a host (`cursor`, `devin`, or `agy`; keep `claude-code` enabled) in `~/.config/nng-kit/tiers.json`:
+All four tools (`claude-code`, `grok`, `devin`, `agy`) ship enabled (`enabled: true`; `grok`, `devin`, and `agy` ship with `delegate: true`). Disable any tool you do not use on a host (`grok`, `devin`, or `agy`; keep `claude-code` enabled) in `~/.config/nng-kit/tiers.json`:
 
 ```bash
 mkdir -p ~/.config/nng-kit
@@ -265,7 +282,7 @@ Disabled tools exit `3` (`REFUSE:` on stderr) across `tiers.sh resolve`, `plan-s
 | `NNG_KIT_TIERS` | path (default `${XDG_CONFIG_HOME:-~/.config}/nng-kit/tiers.json`) | Override the `tiers.json` override file path |
 | `NNG_KIT_HEADLESS_PERMISSION_MODE` | `auto` \| `acceptEdits` \| `default` | Override `.conduct.headless.permissionMode` for headless workers |
 | `NNG_KIT_HEADLESS_TIMEOUT_SECONDS` | positive integer | Override `.conduct.headless.timeoutMinutes` in seconds |
-| `DELEGATE_SANDBOX` | `on` (default) \| `off` | `off` restores Cursor `--force` without `--sandbox` when tasks need network or outside-workspace writes (`cursor` only) |
+| `DELEGATE_SANDBOX` | `on` (default) \| `off` | `off` runs Grok Build with `--always-approve` instead of `--sandbox` (the `--deny` list stays) when tasks need network or outside-workspace writes (`grok` only) |
 | `DELEGATE_ENV_ALLOW` | comma-separated var names | Add variables (e.g. `ANTHROPIC_API_KEY`) to the delegate clean-env allowlist |
 | `DELEGATE_MCP` | `1` (default unset) | Re-enable configured MCP servers on `top@claude-headless` only |
 | `DELEGATE_TIMEOUT` / `DELEGATE_REVIEW_TIMEOUT` | `<n>[smh]` (defaults `90m` / `30m`) | Timeout ceilings for delegate execute and external review runs |
@@ -278,7 +295,7 @@ Disabled tools exit `3` (`REFUSE:` on stderr) across `tiers.sh resolve`, `plan-s
 `/execute-plan` and `/critique` spawn subagents per [execute-plan/hosts.md](plugins/lifecycle/skills/execute-plan/hosts.md):
 
 - **Claude Code:** `Task` with tier model alias (`opus`, `sonnet`, `haiku`, `fable`).
-- **Cursor:** `Task` with the resolved model slug.
+- **Grok Build:** `Task` with the resolved model slug.
 - **Devin:** `run_subagent` with `kit-<role>` profiles (read-only profiles have no shell, so the session passes diff/lint files).
 - **Antigravity (`agy`):** `invoke_subagent` (`Model: "inherit"`) when the pin matches the session model, else a pinned `swarm` worker.
 

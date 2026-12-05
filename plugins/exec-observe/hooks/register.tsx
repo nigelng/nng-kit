@@ -458,7 +458,7 @@ export const register: Register = on => {
 
     await $.command.register({
       name: 'exec',
-      description: 'Show the latest /delegate run (Cursor, Antigravity, or Devin) in a pane',
+      description: 'Show the latest /delegate run (Grok Build, Antigravity, or Devin) in a pane',
     })
     $.clock.every(POLL_MS, () => void tick($, w))
     $.clock.every(FRAME_MS, () => {
@@ -476,7 +476,7 @@ export const register: Register = on => {
       return { text: records === null ? 'History file unreadable.' : formatHistory(records, await $.clock.now()) }
     }
     const run = await read($, runAtom)
-    await $.ui.open({ id: PANE, title: paneTitle(run?.backend ?? 'cursor') })
+    await $.ui.open({ id: PANE, title: paneTitle(run?.backend ?? 'grok') })
 
     // Shown to the person only; a short line, never the stream.
     return { text: run ? statusLine(run, await $.clock.now()) : `No exec-run logs in ${w.tmp}.` }

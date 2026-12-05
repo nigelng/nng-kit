@@ -4,9 +4,9 @@
 #
 # Usage: delegate-usage.sh <backend> <repo-root> <n> [<n>...]
 #
-# backend is cursor, agy or devin; <n> are launch numbers. Reads the same
+# backend is grok, agy or devin; <n> are launch numbers. Reads the same
 # run files delegate-verdict.sh uses:
-#   cursor/agy: <repo-root>/.claude/tmp/exec-run-<backend>-<n>.ndjson
+#   grok/agy: <repo-root>/.claude/tmp/exec-run-<backend>-<n>.ndjson
 #   devin:     <repo-root>/.claude/tmp/exec-run-<backend>-<n>.json
 #
 # Prints one JSON object on stdout:
@@ -32,7 +32,7 @@ root=$2
 shift 2
 
 case "$backend" in
-  cursor | agy | devin) ;;
+  grok | agy | devin) ;;
   *)
     usage
     exit 2
@@ -70,7 +70,7 @@ null_obj='{"tokens_in":null,"tokens_cached":null,"tokens_out":null}'
 launch_json() {
   local backend=$1 file=$2 out
   case "$backend" in
-    cursor)
+    grok)
       out=$(tail -n 1 "$file" 2>/dev/null | jq -c "
         $num_def
         select(.type == \"result\") |

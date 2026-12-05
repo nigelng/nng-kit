@@ -18,13 +18,13 @@ execution:
   progress_pct: 0-100
   steps_done: <int>
   steps_total: <int>
-  last_skill: execute-plan | execute-via-cursor | execute-via-agy | execute-via-devin | review
+  last_skill: execute-plan | execute-via-grok | execute-via-agy | execute-via-devin | review
   started_at: <ISO-8601Z>   # first run that moved status off not-started
   updated_at: <ISO-8601Z>   # every write
   completed_at: <ISO-8601Z | null>  # only when status == completed
   runs:                     # optional; one entry appended per terminal outcome, oldest first
     - skill: <last_skill value for this run>
-      backend: cursor | agy | devin | claude-code
+      backend: grok | agy | devin | claude-code
       model_requested: <slug>
       model_resolved: <model the CLI reported | auto(router) | auto(unresolved)>
       effort: low | medium | high | xhigh | max | default | unknown
@@ -99,15 +99,15 @@ Reviews are not runs: `/delegate:review` (`last_skill: review`) appends a `### R
 | Field | Meaning |
 | --- | --- |
 | `skill` | The `last_skill` value this run wrote. |
-| `backend` | `cursor`, `agy`, `devin`, or `claude-code` (in-process `/execute-plan`). |
-| `model_requested` | The slug passed to the CLI: the user's `model=` or the tier pin from `model-tiers.md`. May be `auto` for a router row (map `Model: auto` on a `delegate:cursor` batch) or when the user explicitly requested a router / fallback to Auto. For `claude-code`, the distinct implementer models used, in run order, comma-separated (for example `claude-sonnet-5-5,claude-haiku-5-5`). |
-| `model_resolved` | The CLI-reported model: Cursor `init.model`, agy `init.model`, Devin export step `model_name`; `claude-code` uses the Task models. A Cursor `delegate:cursor` batch with map `Model: auto` writes `auto(router)`, not a CLI display label (`fallback: null`, `effort: unknown`). Any other value must match `^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,63}$` or be `auto(unresolved)`. YAML-quote it in `runs:` and put that same value on the `Run:` line. No CLI value → `auto(unresolved)`. Never copy `model_requested`. |
+| `backend` | `grok`, `agy`, `devin`, or `claude-code` (in-process `/execute-plan`). |
+| `model_requested` | The slug passed to the CLI: the user's `model=` or the tier pin from `model-tiers.md`. May be `auto` for a router row (map `Model: auto` on a `delegate:grok` batch) or when the user explicitly requested a router / fallback to Auto. For `claude-code`, the distinct implementer models used, in run order, comma-separated (for example `claude-sonnet-5-5,claude-haiku-5-5`). |
+| `model_resolved` | The CLI-reported model: Grok `init.model`, agy `init.model`, Devin export step `model_name`; `claude-code` uses the Task models. A Grok `delegate:grok` batch with map `Model: auto` writes `auto(router)`, not a CLI display label (`fallback: null`, `effort: unknown`). Any other value must match `^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,63}$` or be `auto(unresolved)`. YAML-quote it in `runs:` and put that same value on the `Run:` line. No CLI value → `auto(unresolved)`. Never copy `model_requested`. |
 | `effort` | The effort suffix of the requested slug (`grok-4.7-high` → `high`); `default` when the slug has none (`composer-2.5`); the tier effort from `model-tiers.md` for `claude-code` (comma-separated, matching `model_requested`); `unknown` for a router. |
 | `started_at` / `ended_at` | This run's Start write and Terminal write. |
 | `tokens_in` / `tokens_cached` / `tokens_out` | Integers, or `null` when unknown. Delegate runs write `delegate-usage.sh` totals over every implement and FIX launch (uncached input, cache reads, output as reported; do not add reasoning). External reviewer launches and in-process `/execute-plan` (`claude-code`) write `null`. A missing run file or usage block makes the affected fields `null`, never an undercount. |
 | `review_findings` | Count of `blocking` + `important` findings raised by Claude's reviews during this run (all rounds summed; `0` when every review was clean). Nits are not counted. |
 | `fix_loops` | FIX rounds used (delegate skills: 0–2; `/execute-plan`: fix Task rounds after review). |
-| `fallback` | `null`, or why a non-pinned model ran: `expired <slug>`, `pin missing`, `quota`, `model=auto`, `model mismatch <requested>→<resolved>`, or `auto(unresolved)` when resolved is unknown. Compare resolved to requested on Devin only (exact slugs; a mismatch is already FAIL). Cursor's display label and agy's value are not compared: set `fallback` only from `expired <slug>`, `pin missing`, `quota`, `model=auto`, or `auto(unresolved)`; a resolved value equal to `auto` (case-insensitive) is a router fallback. |
+| `fallback` | `null`, or why a non-pinned model ran: `expired <slug>`, `pin missing`, `quota`, `model=auto`, `model mismatch <requested>→<resolved>`, or `auto(unresolved)` when resolved is unknown. Compare resolved to requested on Devin only (exact slugs; a mismatch is already FAIL). Grok's display label and agy's value are not compared: set `fallback` only from `expired <slug>`, `pin missing`, `quota`, `model=auto`, or `auto(unresolved)`; a resolved value equal to `auto` (case-insensitive) is a router fallback. |
 | `outcome` | Same value as the `### Run` stanza `Outcome:` line. |
 
 ## Overall `status` meanings
@@ -116,9 +116,9 @@ Reviews are not runs: `/delegate:review` (`last_skill: review`) appends a `### R
 | --- | --- |
 | `not-started` | Scaffold only; no execute run yet. |
 | `in-progress` | At least one row `in-progress` or `done`, and not terminal. |
-| `completed` | Every row is `done` **or** `skipped` for a reason **other than** a Note that begins with `out of step-scope` (including `out of step-scope (dispatch via delegate)`), **and** the skill’s success path finished (execute-plan review clean / execute-via-cursor, execute-via-agy, or execute-via-devin PASS / `/delegate:review` PASS on the last open row). Rows whose Notes begin with `out of step-scope` do **not** satisfy this. |
+| `completed` | Every row is `done` **or** `skipped` for a reason **other than** a Note that begins with `out of step-scope` (including `out of step-scope (dispatch via delegate)`), **and** the skill’s success path finished (execute-plan review clean / execute-via-grok, execute-via-agy, or execute-via-devin PASS / `/delegate:review` PASS on the last open row). Rows whose Notes begin with `out of step-scope` do **not** satisfy this. |
 | `partial` | Run stopped without meeting `completed`: user abort mid-wave; scoped PASS (out-of-scope skips and/or unfinished in-scope rows); or any row still `pending`/`in-progress`/`failed` after a non-failed stop. Scoped PASS is never `completed`. |
-| `failed` | Terminal failure (execute-via-cursor, execute-via-agy, or execute-via-devin FAIL after FIX budget; execute-plan hard stop after failed wave/review stop conditions without a clean finish). |
+| `failed` | Terminal failure (execute-via-grok, execute-via-agy, or execute-via-devin FAIL after FIX budget; execute-plan hard stop after failed wave/review stop conditions without a clean finish). |
 | `aborted` | User aborted before any row reached `done` this run; preflight refusals write nothing. |
 
 ## Row statuses
@@ -136,7 +136,7 @@ Out-of-scope rows (not in current `step-scope` / execute-plan subset) → **`ski
 | Skill | Writer |
 | --- | --- |
 | `/execute-plan` | **Orchestrator** via `plan-status.sh` (`lock`, `rows`, `start`, `batch`, `terminal`). |
-| `/delegate:execute-via-cursor`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin` | **Claude** via `scripts/plan-status.sh` (`start` / `batch` / `terminal`) after each meaningful phase (post-implement before/after review as needed; always on terminal verdict). **Never** the implementer tool (`agent` / `agy` / `devin`). |
+| `/delegate:execute-via-grok`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin` | **Claude** via `scripts/plan-status.sh` (`start` / `batch` / `terminal`) after each meaningful phase (post-implement before/after review as needed; always on terminal verdict). **Never** the implementer tool (`grok` / `agy` / `devin`). |
 | `/delegate:review` | **Claude** via `scripts/plan-status.sh review` (marks the final `top` review row `done`/`failed`, appends a `### Run … (review)` stanza; no `runs:` entry). **Never** the reviewer CLI. |
 
 ## No Execution map

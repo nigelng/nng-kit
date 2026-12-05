@@ -1,6 +1,6 @@
 # execute-via shared core
 
-Backend-neutral flow for `/delegate:execute-via-cursor` (`<backend> = cursor`),
+Backend-neutral flow for `/delegate:execute-via-grok` (`<backend> = grok`),
 `/delegate:execute-via-agy` (`agy`), `/delegate:execute-via-devin` (`devin`). Backend CLI implements
 the plan on a branch; **Claude gates, briefs, reviews**; may propose commit text. Never commit
 without `/commit`. Launch argv, run classification, plan-status writes come from plugin scripts; CLI
@@ -21,13 +21,13 @@ install/auth/model-list checks stay in the calling `SKILL.md`.
 
 ## Parameterised contract
 
-Each skill binds `<backend>` (`cursor`/`agy`/`devin`) and `<last_skill>`
-(`execute-via-cursor`/`execute-via-agy`/`execute-via-devin`):
+Each skill binds `<backend>` (`grok`/`agy`/`devin`) and `<last_skill>`
+(`execute-via-grok`/`execute-via-agy`/`execute-via-devin`):
 
 | Placeholder | Pattern |
 | --- | --- |
-| `<backend>` | `cursor` \| `agy` \| `devin` — `.claude/tmp/` filename tag |
-| `<last_skill>` | `execute-via-cursor` \| `execute-via-agy` \| `execute-via-devin` — `execution.last_skill` + `## Execution log` |
+| `<backend>` | `grok` \| `agy` \| `devin` — `.claude/tmp/` filename tag |
+| `<last_skill>` | `execute-via-grok` \| `execute-via-agy` \| `execute-via-devin` — `execution.last_skill` + `## Execution log` |
 | `<brief>` | `.claude/tmp/exec-<backend>-brief.md` |
 | `<rows-json>` | `.claude/tmp/exec-<backend>-rows.json` — `rows` stdout; `start`/`terminal` path |
 | `<fix-n>` | `.claude/tmp/exec-<backend>-fix-<n>.md` — FIX round `<n>` list |
@@ -36,7 +36,7 @@ Each skill binds `<backend>` (`cursor`/`agy`/`devin`) and `<last_skill>`
 
 ## Relationship to `/execute-plan`
 
-`/delegate:execute-via-*`: backend CLI (Cursor `agent`, Antigravity `agy`, Devin CLI — headless or
+`/delegate:execute-via-*`: backend CLI (Grok Build `grok`, Antigravity `agy`, Devin CLI — headless or
 user terminal) implements on a branch; batch Review runner (Step 7) reviews. `/execute-plan`:
 in-process Task orchestrator; independent review (final pass top-tier). Keep `/execute-plan`
 unchanged. Prefer delegate skill for an external coding CLI while Claude gates/reviews. Do not
@@ -88,11 +88,11 @@ default` below means exactly that.
 | Expired slug skipped | slug passed | verdict | suffix / `default` | `expired <slug>` |
 | Quota relaunch (ok or not) | `auto` | relaunch verdict | `default` | `quota` |
 | Devin model mismatch | run's slug | verdict | run's effort | `model mismatch <requested>→<resolved>` — strip `fallback: `; never `null`; FAIL |
-| Cursor/agy display label | run's slug | verdict | run's effort | `null` unless a launch trigger applies |
+| Grok/agy display label | run's slug | verdict | run's effort | `null` unless a launch trigger applies |
 | No verdict JSON (safe/no-force, or FAIL/abort before Step 6) | resolved slug | `auto(unresolved)` or user-reported slug (router `auto(router)`) | suffix / `default` (`unknown` router) | per triggers |
 
 `fallback` non-`null` only on launch trigger: `expired <slug>`, `pin missing`, `quota`, `model=auto`,
-`auto(unresolved)`, or resolved == `auto` (case-insensitive). Cursor/agy report display labels, not
+`auto(unresolved)`, or resolved == `auto` (case-insensitive). Grok/agy report display labels, not
 slug — not a mismatch; resolved-vs-requested is Devin-only (exact slugs).
 
 ## Step 1 — Preflight / gates
@@ -106,7 +106,7 @@ Stop and report on any failure. **Never stash for the user.**
    ```
 
    Not running inside Claude Code → **stop**: `delegate:*` skills are Claude Code
-   only (Cursor and other tools can list them via Claude Code plugin import, but
+   only (Grok and other tools can list them via Claude Code plugin import, but
    they must never execute there — no `claude` background sessions, no `Task`
    review runners, and headless backend runs would escape the gates). Do not run
    any script, `cd`, or status write.
@@ -321,7 +321,7 @@ to commit briefs/questions/rows file (check `.gitignore`). For `safe`/`no-force`
 
 ## Step 5 & Step 6 — Launch and verdict
 
-Do not hand-build `agent`/`agy`/`devin` argv. `delegate-launch.sh` is the only launch path;
+Do not hand-build `grok`/`agy`/`devin` argv. `delegate-launch.sh` is the only launch path;
 `delegate-verdict.sh` the only log parse.
 
 ### Step 5 — Run `<backend>`
@@ -337,7 +337,7 @@ New run id `<n>` per implement/FIX round (`1`,`2`,…). `<model>` = slug from **
 
   Script exit 0 after recording backend status in `.exit` (even on backend failure); exit 3 =
   disabled backend (`REFUSE:` on stderr, no run files written) → stop, show stderr; exit 2 =
-  usage or registry error → stop, show stderr. Cursor runs are sandboxed by default; set
+  usage or registry error → stop, show stderr. Grok runs are sandboxed by default; set
   `DELEGATE_SANDBOX=off` on the call only when a selected row needs network access or writes
   outside the workspace (validated for every backend; no effect on agy/Devin argv).
 - **`safe`/`no-force`:** Claude **never** invokes the backend CLI. Print the command, wait for the
@@ -506,7 +506,7 @@ Run **Status audit** `batch` (step-scope IDs passed) and `terminal` on the outco
 
 ## Shared constraints
 
-- Claude Code–only plugin (`delegate`). Not exposed to Cursor, Devin, or Windsurf skill directories.
+- Claude Code–only plugin (`delegate`). Not exposed to Grok, Devin, or Windsurf skill directories.
 - Never auto-commit, auto-push, or open a PR.
 - Never touch or write files outside the recorded repo root.
 - Never report PASS when `delegate-verdict.sh` returns `ok: false` (non-zero `.exit`, fatal or

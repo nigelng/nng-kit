@@ -26,13 +26,13 @@ type Args = {
 
 const usage = (): never => {
   console.error(
-    'usage: fake-stream.ts [--backend cursor|agy] [--events N] [--seed N] [--out file] | [--replay <repo>] [--dir <tmp>] [--n 900] [--rate 250] [--burst] [--outcome pass|fail|print_timeout]',
+    'usage: fake-stream.ts [--backend grok|agy] [--events N] [--seed N] [--out file] | [--replay <repo>] [--dir <tmp>] [--n 900] [--rate 250] [--burst] [--outcome pass|fail|print_timeout]',
   )
   process.exit(2)
 }
 
 const isBackend = (value: string): value is GenerateBackend =>
-  value === 'cursor' || value === 'agy'
+  value === 'grok' || value === 'agy'
 
 const isOutcome = (value: string): value is GenerateOutcome =>
   value === 'pass' || value === 'fail' || value === 'print_timeout'
@@ -40,7 +40,7 @@ const isOutcome = (value: string): value is GenerateOutcome =>
 const parseArgs = (argv: string[]): Args => {
   if (argv.length === 0) usage()
   const args: Args = {
-    backend: 'cursor',
+    backend: 'grok',
     events: 5000,
     seed: 1,
     out: null,

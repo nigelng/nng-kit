@@ -64,7 +64,7 @@ kind=$5
 resume=${6:-}
 
 case "$backend" in
-  cursor | agy | devin) ;;
+  grok | agy | devin) ;;
   *)
     usage
     exit 2
@@ -131,9 +131,9 @@ else
   ceiling=90m
 fi
 
-# DELEGATE_SANDBOX: unset or on (default) runs the cursor backend under
-# `agent --sandbox enabled` with no --force; off restores the old --force
-# argv. Devin has no sandbox flip, but the value is validated for every
+# DELEGATE_SANDBOX: unset or on (default) runs the grok backend (Grok
+# Build) under `grok --sandbox enabled` with no --always-approve; off restores
+# the unsandboxed --always-approve argv. Devin has no sandbox flip, but the value is validated for every
 # backend. Read here only; never passed to the child env.
 sandbox=on
 if [[ -n "${DELEGATE_SANDBOX+x}" ]]; then
@@ -162,14 +162,14 @@ prompt_for() {
       ;;
     fix:*)
       if [[ -n "$resume" ]]; then
-        if [[ "$backend" == cursor ]]; then
-          printf '%s' "Read .claude/tmp/exec-cursor-fix-${k}.md and apply the fixes exactly."
+        if [[ "$backend" == grok ]]; then
+          printf '%s' "Read .claude/tmp/exec-grok-fix-${k}.md and apply the fixes exactly."
         else
           printf '%s' "Read .claude/tmp/exec-${backend}-fix-${k}.md and fix every issue listed."
         fi
       else
-        if [[ "$backend" == cursor ]]; then
-          printf '%s' "Read .claude/tmp/exec-cursor-brief.md and .claude/tmp/exec-cursor-fix-${k}.md; apply the fixes exactly."
+        if [[ "$backend" == grok ]]; then
+          printf '%s' "Read .claude/tmp/exec-grok-brief.md and .claude/tmp/exec-grok-fix-${k}.md; apply the fixes exactly."
         else
           printf '%s' "Read .claude/tmp/exec-${backend}-brief.md and .claude/tmp/exec-${backend}-fix-${k}.md and fix every issue listed."
         fi
@@ -178,23 +178,36 @@ prompt_for() {
   esac
 }
 
+# Grok Build (the grok backend since 2026-11-30) no longer reads
+# ~/.cursor/cli-config.json, so the deny list travels as --deny flags
+# (enforced under both --always-approve and --sandbox enabled) and does not
+# depend on the user's ~/.grok/config.toml.
+CURSOR_DENY=(
+  --deny 'Bash(git push*)'
+  --deny 'Bash(git commit*)'
+  --deny 'Read(~/.ssh/**)'
+  --deny 'Read(~/.aws/**)'
+  --deny 'Read(~/.config/gh/**)'
+)
+
 build_argv() {
   local prompt
   prompt=$(prompt_for)
   argv=()
-  # cursor, agy and devin cannot disable MCP per run, so DELEGATE_MCP has no
+  # grok, agy and devin cannot disable MCP per run, so DELEGATE_MCP has no
   # effect here and no MCP flag is added; see the delegate README threat model.
   case "$backend" in
-    cursor)
-      argv=(agent -p)
+    grok)
+      argv=(grok -p)
       if [[ "$sandbox" == off ]]; then
-        argv+=(--force)
+        argv+=(--always-approve)
       else
         argv+=(--sandbox enabled)
       fi
+      argv+=("${CURSOR_DENY[@]}")
       argv+=(
-        --trust --workspace "$root"
-        --output-format stream-json --stream-partial-output --model "$model"
+        --trust --cwd "$root"
+        --output-format stream-json --include-partial-messages --model "$model"
       )
       if [[ -n "$resume" ]]; then
         argv+=(--resume "$resume")
@@ -228,9 +241,9 @@ build_argv() {
 interactive_line() {
   local prompt
   case "$backend" in
-    cursor)
+    grok)
       prompt=$(prompt_for)
-      printf 'agent --trust --workspace %q --model %s "%s"\n' "$root" "$model" "$prompt"
+      printf 'grok --trust --cwd %q --model %s "%s"\n' "$root" "$model" "$prompt"
       ;;
     agy)
       prompt=$(prompt_for)

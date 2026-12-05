@@ -14,7 +14,7 @@ fill, `snapshot`/`check`/`verdict`, and reviewer-failure handling stay in
 | --- | --- | --- | --- |
 | `top@claude-headless` | `claude-headless` | `claude` | none |
 | `top@devin-fusion` | `devin-fusion` | `devin` | `devin models` |
-| `top@cursor-ask` | `cursor-ask` | `agent` | `agent models` |
+| `top@grok-ask` | `grok-ask` | `grok` | `grok models` |
 | `top@agy-plan` | `agy-plan` | `agy` | `agy models` |
 
 Reviewer preflight — before `run`:

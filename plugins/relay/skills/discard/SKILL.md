@@ -1,7 +1,7 @@
 ---
 name: discard
 description: >-
-  Relay handoffs (`/relay:discard`) for Claude Code, Devin, Cursor and agy.
+  Relay handoffs (`/relay:discard`) for Claude Code, Devin, Grok and agy.
   Discard this branch's handoff without
   acting. Confirm first; when mirrored, take the terminal lock (discarded) via
   create_if_absent before cleanup. Explicit slash only

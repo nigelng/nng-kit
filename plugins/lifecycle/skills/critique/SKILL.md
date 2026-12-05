@@ -3,7 +3,7 @@ name: critique
 description: >-
   Independent review of a plan or code changes (policy A): top-tier for
   /critique plan and final /critique change; lean mid-tier change rounds
-  (≤2) with ≤1 top-tier escalate; Cursor/Claude security-review pass when
+  (≤2) with ≤1 top-tier escalate; Grok/Claude security-review pass when
   available. Args: [plan <path> | change <ref|range|#PR> [--depth
   quick|standard|deep] | <path-or-ref>].
   Use when the user asks to review a plan or change, or mentions /critique.
@@ -40,11 +40,11 @@ for each Task, and delete them once the run ends.
 | Fix Task (change) | **mid** (**low** if mechanical) | Separate write agent; never the reviewer |
 | Escalate (≤1) | **top-review** Task | After round-1 **Rework** backed by a `CONFIRMED`/security `blocking`, or after **2 mid** with `blocking`/unresolved `important`; then **stop**; `critique escalate` |
 | **Final `/critique change`** | **top-review** Task | Separate read-only Task (`critique closing pass`); ≠ escalate |
-| Security pass | Cursor `security-review` | Not a generic top-tier essay; Claude/inline trust-boundary fallback if absent |
+| Security pass | Grok `security-review` | Not a generic top-tier essay; Claude/inline trust-boundary fallback if absent |
 
 Never silent “Ship as-is” while `blocking` / unresolved `important` remain; never lean past 2 rounds.
 
-Fleet multi-mode critique (not Cursor `/review` / `/review-bugbot` / `/review-security`). When security tooling runs as a sub-step here, do not also tell the user to run `/review-security`.
+Fleet multi-mode critique (not Grok `/review` / `/review-bugbot` / `/review-security`). When security tooling runs as a sub-step here, do not also tell the user to run `/review-security`.
 
 ## When to use / skip
 
@@ -191,7 +191,7 @@ items — no third automatic plan critique.
 bash <skill-dir>/../execute-plan/scripts/plan-status.sh rows --lint <plan>
 ```
 
-Also flag **security-sensitive scope** (auth, crypto, PII, network trust boundaries) so a change-mode security pass will be needed later. Do **not** run Cursor `security-review` on a plan file alone (diff-based tool).
+Also flag **security-sensitive scope** (auth, crypto, PII, network trust boundaries) so a change-mode security pass will be needed later. Do **not** run Grok `security-review` on a plan file alone (diff-based tool).
 
 Do **not** re-litigate Execution map tier labels or Goal wording unless wrong/unsafe. Criterion 5 is those rule breaks, not a preference about tier labels.
 
@@ -271,7 +271,7 @@ Run **once** per `/critique change` (not per lean round): alongside lean round 1
 - Diff touches code (not docs-only / lockfile-only / pure markdown).
 - Skip with one-line reason if docs-only / generated-only, or user opts out.
 
-#### Cursor
+#### Grok Build
 
 If `security-review` subagent type is available, launch **exactly one**:
 
@@ -286,7 +286,7 @@ Full Repository Path: <absolute repository path>
 Diff: <uncommitted changes | branch changes>
 ```
 
-Use `uncommitted changes` for working-tree / HEAD-diff reviews; `branch changes` when reviewing branch/PR scope. Add `Base Branch:` / `Custom Instructions:` only when needed (same rules as Cursor review-security).
+Use `uncommitted changes` for working-tree / HEAD-diff reviews; `branch changes` when reviewing branch/PR scope. Add `Base Branch:` / `Custom Instructions:` only when needed (same rules as Grok review-security).
 
 Retry once on incorrect invocation or transient failure; then stop and report the blocker.
 

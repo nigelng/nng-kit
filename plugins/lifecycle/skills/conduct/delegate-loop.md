@@ -65,7 +65,7 @@ Delegate `allowed-tools` do not apply here, so expect permission prompts. Keep C
 SKILL.md Step 0.5 summarizes this for `delegate=run`; state each effect:
 
 - Backends run headless with dangerous-permission flags and no sandbox beyond what the backend provides.
-- Repository contents go to the backend vendor (Cursor, Google or Cognition); see the delegate plugin README, section Data egress and trust.
+- Repository contents go to the backend vendor (xAI for Grok Build, Google or Cognition); see the delegate plugin README, section Data egress and trust.
 - Local checkpoint commits land before Stage 5 critique and the security pass. Push and PR stay gated by `finish=`.
 - `plan=drop` with a non-ignored plan falls back to `print`.
 
