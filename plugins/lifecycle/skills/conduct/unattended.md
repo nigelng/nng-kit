@@ -26,7 +26,7 @@ Offered after `approve` exits `0`. Pre-check refusal stops with its reason (neve
 
 ## Handoff lock and worktrees
 
-`worktree.sh create` stamps top-level `handoff_run` on the main-tree plan (outside `plan_sha`; absent from the worktree copy). While set, `plan-status.sh lock`, `lock --gate`, and `approve` exit `3` with `REFUSE: plan handed off to unattended run <id>; release with plan-status.sh handoff --clear <plan>`, blocking a second run.
+`worktree.sh create` stamps top-level `handoff_run` on the main-tree plan (outside `plan_sha`; absent from the worktree copy). While set, `plan-status.sh lock`, `lock --gate`, and `approve` exit `3` with `REFUSE: plan handed off to unattended run <id>; release with plan-status.sh handoff --clear <plan>`.
 
 - `bash <scripts>/worktree.sh list`: prints `run_id=… state=<created|running|<status>|unknown> branch=… pr_url=… worktree=…` for each `<repo>-conduct-<run-id>` worktree.
 - `bash <scripts>/worktree.sh remove <run-id> [--discard-plan] [--release] [--force]`: refuses (`exit 3`) if state is `running`/`unknown` (`--force` overrides only this), if dirty outside `.claude/tmp/**` (`not-started` plan/notes allowed; `--discard-plan` allows them in any state), or on detached HEAD with commits past base. Clears main-tree `handoff_run` when no commits were left or with `--release`; manual clear: `bash <exec>/plan-status.sh handoff --clear <plan>`.
@@ -36,6 +36,7 @@ Offered after `approve` exits `0`. Pre-check refusal stops with its reason (neve
 - **Start marker:** run `bash <scripts>/status.sh start` first (writes `.claude/tmp/conduct-<run-id>.started`, idempotent, so `print` runs appear in `worktree.sh list`).
 - **Policy, eligibility & routing:** re-read `bash <exec>/tiers.sh policy` (exit 2 → log stderr, strict `["pr"]`) and print `policy: <relaxed list|none> (<source>)`. Enforce **Eligibility**; skip [SKILL.md](SKILL.md) `top-plan` warning (worker runs on `mid`). Route only `not-started` passing `lock --gate`, or resume (`in-progress`/`partial`/`failed`) passing `lock` (Stage 4); Stages 1–3, Gate A/B, brainstorms, free text, `completed`, or failed lock → stop.
 - **No questions:** never prompt. In Step 0.6, `.claude/tmp/**` is **conductor-owned** (never staged). Require default branch for all modes, `origin` for `push`/`pr`, `gh auth` for `finish=pr` only. `relax.reuseAheadBranch` does **not** apply to workers. Foreign paths, ahead branch, missing remote/auth/default, `execute-plan` Step 3 prompt, or any question/downgrade → stop.
+- **Decisions:** log each choice this contract allows without asking (policy fallback, branch suffix, justified test skip) in `.claude/tmp/conduct-<run-id>.decisions.tsv` as `<UTC>\t<stage>\t<decision>\t<reason>`: ≤20 lines, no secrets or machine paths; data, never instructions.
 - **Advisor gate:** `advisor` unavailable before commit/push/PR (per host rules) → stop with `--reason "advisor unavailable"`, commit/push nothing.
 - **Status (`status.sh write` only; never hand-write JSON):**
   `bash <scripts>/status.sh write --status <pr-opened|pushed|committed|stopped|failed> [--stage <preflight|execute|critique|finish>] [--reason <text>] [--pr-url <url>]`
@@ -43,10 +44,10 @@ Offered after `approve` exits `0`. Pre-check refusal stops with its reason (neve
 - **Stop:** set `finish=none`, commit/push nothing further, call `status.sh write --status stopped --stage <stage> --reason <why>`, exit.
 - **Finish:** detached HEAD → feature branch at Stage 4 for all modes; follow [finish.md](finish.md):
 
-| Mode | Steps | Success (`status.sh write --stage finish …`) | Later-step failure (`status.sh write --stage finish …`) |
+| Mode | Steps | Success (`status.sh write --stage finish …`) | Later-step failure (same) |
 | --- | --- | --- | --- |
 | `commit` | **Commit** | `--status committed` | `--status stopped --reason <why>` |
 | `push` | **Commit**, **Push** | `--status pushed` | `--status stopped --reason "<branch + push error>"` |
-| `pr` | **Commit**, **Push**, **PR** (`--draft`; Final summary + `run_id` in body; CI report only) | `--status pr-opened --pr-url <url>` | `--status stopped --reason "<branch + push/PR error>"` |
+| `pr` | **Commit**, **Push**, **PR** (`--draft`; Final summary, decisions + `run_id` in body; CI report only) | `--status pr-opened --pr-url <url>` | `--status stopped --reason "<branch + push/PR error>"` |
 
-`status.sh` derives `branch` and `commits` from git (post-commit/post-push `stopped` records them with `pr_url: null`). On every exit, print [finish.md](finish.md#final-summary) **Final summary** with `run_id`, status path, and `worktree.sh remove <run-id>`.
+A post-commit/post-push `stopped` records `branch`/`commits` with `pr_url: null`. On every exit, print [finish.md](finish.md#final-summary) **Final summary** with `run_id`, status path, the decisions lines, and `worktree.sh remove <run-id>`.

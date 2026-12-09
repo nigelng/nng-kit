@@ -4,6 +4,20 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-09
+
+- lifecycle 0.31.0:
+  - `/retro` decision records can carry an `Enforce:` bullet under
+    Consequences. When a plan's runs or an approved lesson show a mistake that
+    could recur, it names the strongest check that would catch it (type, hook,
+    lint, CI check, test, and a doc only when no check fits). `/retro` repeats
+    it as a follow-up for `/make-plan` and never implements it.
+  - Unattended `/conduct` workers keep a decision log: each choice the worker
+    contract allows without asking is one line in
+    `.claude/tmp/conduct-<run-id>.decisions.tsv` (time, stage, decision,
+    reason; at most 20 lines), and the Final summary, so also the draft PR
+    body, lists them.
+
 ## 2026-12-04
 
 Cursor is now Grok Build (announced 2026-11-30); its CLI is `grok`. The kit

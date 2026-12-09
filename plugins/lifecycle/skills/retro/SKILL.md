@@ -73,7 +73,7 @@ Pass the stats line and each lesson as its own argument. The script writes `docs
 
 ### 7. Draft the decision record
 
-Read `<skill-dir>/decision.md` and follow it. Draft the ADR from the plan. Get the ref SHA with `git rev-parse --verify -q refs/plan-archive/<plan basename without .md>`.
+Read `<skill-dir>/decision.md` and follow it, including its `Enforce:` bullet for a mistake that could recur (lessons approved in step 5 count). Draft the ADR from the plan. Get the ref SHA with `git rev-parse --verify -q refs/plan-archive/<plan basename without .md>`.
 
 ### 8. Approve the ADR
 
@@ -93,7 +93,7 @@ Show the full ADR and the target path `docs/decisions/<slug>.md` (the lessons sl
 git diff -- docs/lessons.md docs/decisions/<slug>.md
 ```
 
-If a file is untracked, print the new entry (`bash <skill-dir>/scripts/lessons.sh read docs/lessons.md`) or the new ADR (`cat docs/decisions/<slug>.md`). Suggest `/commit`. Do not commit. Do not stage. Do not edit the plan.
+If a file is untracked, print the new entry (`bash <skill-dir>/scripts/lessons.sh read docs/lessons.md`) or the new ADR (`cat docs/decisions/<slug>.md`). Repeat any written `Enforce:` bullet as a follow-up for `/make-plan`. Suggest `/commit`. Do not commit. Do not stage. Do not edit the plan.
 
 ## Rules
 
