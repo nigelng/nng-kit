@@ -33,6 +33,11 @@ ends, with `.err` and `.exit`. Every 2 s this mod:
 
 Devin runs show a summary when the run ends (no live stream).
 
+Runs numbered 1000 and up are one-off runs written in the same layout by a
+local wrapper rather than the `delegate` skills (which number from 1). They
+have no brief, so the pane shows no task line and `/exec history` records no
+plan or step for them.
+
 ## Install
 
 ```bash

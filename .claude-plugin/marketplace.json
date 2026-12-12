@@ -13,7 +13,7 @@
       "name": "exec-observe",
       "source": "./plugins/exec-observe",
       "description": "Live status for /exec runs of Grok Build, Antigravity (agy) and Devin fleet plans, in a pane and status line, never in model context",
-      "version": "0.7.0"
+      "version": "0.8.0"
     },
     {
       "name": "delegate",

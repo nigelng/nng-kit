@@ -28,6 +28,7 @@ import {
   historyRecord,
   isCopyableId,
   isSafeHistoryTarget,
+  isAdHocRun,
   isAnimating,
   isDevinSettled,
   isSwitchedRun,
@@ -1661,3 +1662,9 @@ test('grok build stream: function tools, failure results and the end-of-turn mes
   expect(run.doing).toBeNull()
 })
 
+test('runs from 1000 up are one-off runs from a local wrapper', () => {
+  expect(isAdHocRun(1)).toBe(false)
+  expect(isAdHocRun(999)).toBe(false)
+  expect(isAdHocRun(1000)).toBe(true)
+  expect(isAdHocRun(1042)).toBe(true)
+})

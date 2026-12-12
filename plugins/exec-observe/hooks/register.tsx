@@ -18,6 +18,7 @@ import {
   HISTORY_FILE_MAX_BYTES,
   historyRecord,
   isSafeHistoryTarget,
+  isAdHocRun,
   isDevinSettled,
   isReadableSideFile,
   isSwitchedRun,
@@ -148,9 +149,10 @@ async function readNewLines(
 }
 
 // The skill writes `exec-<backend>-brief.md` before the run; its plan path and
-// step scope say what this run is for. Read until found, then kept.
+// step scope say what this run is for. Read until found, then kept. One-off
+// runs from a local wrapper (n >= 1000) have no brief, so it is not read.
 async function readTask($: EngineInterface, w: Watch, run: Run): Promise<Run> {
-  if (run.task !== null) return run
+  if (run.task !== null || isAdHocRun(run.n)) return run
   const brief = `${w.tmp}/exec-${run.backend}-brief.md`
   const key = changedFileKey(w.briefKey, await $.fs.stat(brief).catch(() => null))
   if (key === null) return run

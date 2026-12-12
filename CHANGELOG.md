@@ -4,6 +4,13 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-12
+
+- exec-observe 0.8.0: runs numbered 1000 and up are treated as one-off runs
+  recorded by a local wrapper, not by `/delegate:execute-via-*`. Their pane,
+  status line and `/exec history` entry carry no plan or step, so a brief
+  left in `.claude/tmp` by a skill run no longer labels them.
+
 ## 2026-12-09
 
 - lifecycle 0.31.0:

@@ -23,6 +23,12 @@ export const STALL_MS = 90_000
 export const SPARK_LEN = 16
 // Grok and agy stream `.ndjson` from launch. Devin's `.out` exists from
 // launch; `.json` / `.err` / `.exit` are not run anchors.
+// Local wrappers record one-off runs from n = 1000 up; the delegate skills
+// number from 1. A one-off run has no brief, so the skill's brief (which
+// may be left over, or belong to another run) must not label it.
+export const AD_HOC_MIN_N = 1000
+export const isAdHocRun = (n: number): boolean => n >= AD_HOC_MIN_N
+
 export const RUN_FILE = /^exec-run-(grok|agy)-(\d+)\.ndjson$|^exec-run-devin-(\d+)\.out$/
 
 export type Obj = Record<string, unknown>
