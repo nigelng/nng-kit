@@ -1,7 +1,11 @@
 {
   "name": "nng-kit",
-  "owner": { "name": "nigelng" },
-  "metadata": { "description": "Lifecycle skills and Claude Code mods from the nng kit" },
+  "owner": {
+    "name": "nigelng"
+  },
+  "metadata": {
+    "description": "Lifecycle skills and Claude Code mods from the nng kit"
+  },
   "plugins": [
     {
       "name": "lifecycle",
@@ -26,7 +30,12 @@
       "source": "./plugins/relay",
       "description": "Cross-surface handoff: save session intent in a git repo or a remote root, pick it up on any Claude surface",
       "version": "0.6.1"
+    },
+    {
+      "name": "next-steps",
+      "source": "./plugins/next-steps",
+      "description": "After each turn, suggests up to three next prompts above the input. Press 1, 2 or 3 to put one in the prompt box as a draft you can edit, 0 to dismiss.",
+      "version": "1.3.0"
     }
   ]
 }
-

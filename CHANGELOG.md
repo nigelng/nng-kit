@@ -4,6 +4,31 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-13
+
+- next-steps 1.3.0: `NEXT_STEPS_OFF` (anything but empty, `0` or `false`)
+  turns it off for a session. For `claude --bg`, pass it with
+  `--settings '{"env":{"NEXT_STEPS_OFF":"1"}}'`; a plain environment
+  variable reaches a background session only when that launch starts the
+  background service.
+- next-steps 1.2.0: no suggestions, and no fork, in a session with nobody at
+  the prompt (`claude -p`, SDK hosts). `claude --bg` sessions still fork: the
+  plugin API cannot tell them apart from an attended terminal.
+- next-steps 1.1.0:
+  - Asks nothing after a subagent's turn or while background agents run.
+  - A suggestion's prompt longer than 600 characters is dropped instead of
+    cut short, and duplicates are dropped.
+  - Stops showing "next steps…" when the fork hasn't answered in 45 seconds.
+  - Draws the list on one row when it fits; new `layout` option (`auto`,
+    `rows`) and `language` option. Parts follow hamzafer/claude-code-mods
+    (MIT); see the plugin's NOTICE.
+- next-steps 1.0.1 (new): after each turn, suggests up to three next prompts
+  above the input; 1, 2 or 3 drafts one in the prompt box and 0 dismisses.
+  Imported unchanged in behaviour from Anthropic's claude-plugins-community
+  (by Thariq Shihipar), which is being retired. Licensed Apache-2.0, as its
+  source repository is; the kit's MIT licence does not cover it. Claude Code
+  only.
+
 ## 2026-12-12
 
 - exec-observe 0.8.0: runs numbered 1000 and up are treated as one-off runs

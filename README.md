@@ -1,6 +1,6 @@
 # nng-kit
 
-A plugin marketplace with the `lifecycle` idea-to-shipped skill chain, `delegate` for handing plan waves to headless coding CLIs while Claude Code gates and reviews, `exec-observe` for live status panes of those runs, and `relay` for cross-surface session handoffs. The `lifecycle` skills also run in Grok Build, Devin, Antigravity (`agy`), and Windsurf; `relay` also runs in Grok Build, Devin, and `agy`.
+A plugin marketplace with the `lifecycle` idea-to-shipped skill chain, `delegate` for handing plan waves to headless coding CLIs while Claude Code gates and reviews, `exec-observe` for live status panes of those runs, `relay` for cross-surface session handoffs, and `next-steps` for suggested next prompts in Claude Code. The `lifecycle` skills also run in Grok Build, Devin, Antigravity (`agy`), and Windsurf; `relay` also runs in Grok Build, Devin, and `agy`.
 
 > [!IMPORTANT]
 > **Cursor is now Grok Build: please move to Grok.** Cursor was renamed Grok Build on 2026-11-30, and the kit now supports only Grok Build (`grok`); the Cursor CLI and the `cursor` tool id are no longer supported. Install Grok Build:
@@ -113,10 +113,11 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
-| `lifecycle` | 0.29.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
+| `lifecycle` | 0.31.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
 | `delegate` | 0.23.0 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
-| `exec-observe` | 0.6.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
-| `relay` | 0.6.0 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
+| `exec-observe` | 0.8.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
+| `relay` | 0.6.1 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
+| `next-steps` | 1.3.0 | After each turn, up to three likely next prompts above the input; 1/2/3 drafts one, 0 dismisses. Claude Code only. Apache-2.0 (from Anthropic's claude-plugins-community), not covered by the kit's MIT licence | [next-steps/README.md](plugins/next-steps/README.md) |
 
 ### `lifecycle` skills
 
@@ -147,6 +148,7 @@ claude plugin install relay@nng-kit
 # Optional, local only (Claude Code):
 claude plugin install delegate@nng-kit
 claude plugin install exec-observe@nng-kit
+claude plugin install next-steps@nng-kit
 ```
 
 Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-grok`, …
@@ -185,7 +187,7 @@ Skills resolve models by role rather than hardcoding model slugs. Shipped pins l
 
 Key override keys in `~/.config/nng-kit/tiers.json`:
 
-- `host` — default host tool (`"claude-code"` shipped; `"grok"`, `"devin"`, or `"agy"`; `"cursor"` still reads as `"grok"`).
+- `host` — default host tool (`"claude-code"` shipped; `"grok"`, `"devin"`, or `"agy"`; the retired `"cursor"` id is rejected by `tiers.sh validate`).
 - `planningOrder` — fallback order across tools when `top-plan` is exhausted (`["claude-code", "grok", "devin", "agy"]`).
 - `tools.<id>.enabled` — enable or disable a tool (`true` / `false`).
 - `tools.<id>.until` and row `until` (`YYYY-MM-DD`) — expiry date; expired entries are skipped and logged.

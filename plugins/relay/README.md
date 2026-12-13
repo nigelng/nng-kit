@@ -162,6 +162,8 @@ From the plugin directory:
 nix shell nixpkgs#bats --command bats tests   # bats suite
 bash tests/orphan-scan.sh                    # orphan-scan fixture; exits 0 and prints the expected orphans
 bash tests/import-frontmatter.sh             # frontmatter import fixture
+bash tests/no-mcp-contract.sh                # dbxcli writes gated on the Dropbox MCP
+bash tests/env-snippet.sh                    # RELAY_* env snippet copies (needs zsh)
 ```
 
 ## Migrating to `docs/relay`

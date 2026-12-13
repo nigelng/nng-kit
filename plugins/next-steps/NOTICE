@@ -1,0 +1,39 @@
+next-steps
+
+Imported from https://github.com/anthropics/claude-plugins-community
+(path next-steps/, commit f60f0454df3045f724c43c6346ec80bdcc3472b2), by Thariq Shihipar.
+That repository is licensed under the Apache License 2.0; the full text is in
+LICENSE beside this file. Its plugin.json declared "MIT", but the repository
+carries only the Apache-2.0 licence text, so this copy ships under Apache-2.0.
+The nng-kit root LICENSE (MIT) does not cover this folder.
+
+Changes made in nng-kit are listed in CHANGELOG.md at the kit root and marked
+at the top of each changed file (hooks/register.tsx, README.md, plugin.json);
+tests/ is new in nng-kit.
+
+Parts of hooks/register.tsx (displayWidth, the one-row layout, and skipping
+subagent turns and turns while background agents run) follow
+https://github.com/hamzafer/claude-code-mods (mods/next-steps), under this
+licence:
+
+MIT License
+
+Copyright (c) 2026 Hamza Zafar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

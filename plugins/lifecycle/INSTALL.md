@@ -1,6 +1,6 @@
 # Install nng-kit
 
-Per-surface installation instructions for the `nng-kit` marketplace plugins (`lifecycle`, `relay`, `delegate`, and `exec-observe`).
+Per-surface installation instructions for the `nng-kit` marketplace plugins (`lifecycle`, `relay`, `delegate`, `exec-observe`, and `next-steps`).
 
 ## Claude Code
 
@@ -18,6 +18,9 @@ claude plugin install delegate@nng-kit
 
 # Live /exec side pane and /exec history for delegate runs
 claude plugin install exec-observe@nng-kit
+
+# Suggested next prompts above the input (Claude Code only)
+claude plugin install next-steps@nng-kit
 ```
 
 Per-repo alternative (also required for Claude Code Cloud sessions), in `.claude/settings.json`:

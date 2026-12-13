@@ -83,6 +83,8 @@ Committed under `plugins/delegate/scripts/` (mode `100644`, run with `bash`):
 | `delegate-review-launch.sh` | Review git guard (`snapshot`/`check`), `scope` check, external read-only reviewer `run`, and `verdict` (review trailer → JSON) |
 | `delegate-verify.sh` | Run Verification commands from the repo root → `PASS` / `FAIL` / `FAIL (tree changed)` |
 | `delegate-usage.sh` | Sum token usage over a run's launch files (feeds `terminal --usage`) |
+| `tiers.sh` / `tiers.json` | Tool registry and tier resolver (see Tool registry) |
+| `lib-clean-env.sh` | Clean-env allowlist shared by both launchers |
 
 Skills invoke them as `bash <skill-dir>/../../scripts/<name>.sh` (see
 [execute-via-core.md](references/execute-via-core.md)).
@@ -172,6 +174,8 @@ resolved by `scripts/tiers.sh`:
   `permissionMode`, optional `notify`) read exclusively from the user override
   file (in-repo overrides are ignored as `ignored:in-repo`; exits 2 on invalid
   `.conduct` schema).
+- `tiers.sh launcher` — `.conduct.launcher` from the user override file (default
+  `print`).
 
 Model pins come only from `tiers.sh resolve` and the generated
 `model-tiers.md`. The skills and review runners do not hardcode model slugs.
@@ -483,11 +487,10 @@ runs later with your full environment.
 **Third-party pins and their gap.** The filesystem MCP server is pinned
 (`@modelcontextprotocol/server-filesystem@2.1.0`) and archify is pinned
 (`skills@1.8.1` at a fixed commit of `tt-a1i/archify`). These pins are
-top-level only: npm transitive dependencies are not locked. The `dbxcli` and
-`llm-wiki` plugin marketplaces are not pinned. Claude Code passes a
-marketplace `ref` to `git clone --branch`, which rejects a commit SHA, so
-they track upstream until someone pins them by tag. That is your decision;
-tags can move.
+top-level only: npm transitive dependencies are not locked. Third-party plugin
+marketplaces can be pinned too: a marketplace `ref` in `settings.json` may be a
+full commit SHA, which Claude Code clones fine, so prefer a reviewed SHA to a
+tag (tags can move).
 
 **Opt-outs and escape hatches.**
 
@@ -540,7 +543,7 @@ From repo root, prefix paths with `nng-kit/plugins/delegate/` (e.g.
 `test-*.sh` suites).
 
 `contract.sh` checks flags that `delegate-launch.sh` emits via `--print` and
-`--interactive` against `AGENT_FLAGS` / `AGY_FLAGS` / `DEVIN_FLAGS` and the
+`--interactive` against `GROK_FLAGS` / `AGY_FLAGS` / `DEVIN_FLAGS` and the
 committed help fixtures; runs `delegate-verdict.sh` on PATH-shim stub logs;
 asserts remaining Devin skill strings; then runs the `test-*.sh` suites.
 Antigravity (`agy`) cases always run (no feature gate, no optional skip).

@@ -1,0 +1,46 @@
+{
+  "name": "next-steps",
+  "version": "1.3.0",
+  "description": "After each turn, suggests up to three next prompts above the input. Press 1, 2 or 3 to put one in the prompt box as a draft you can edit, 0 to dismiss.",
+  "author": {
+    "name": "Thariq Shihipar"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "suggestions",
+    "next-steps",
+    "prompt",
+    "function-hooks",
+    "ui"
+  ],
+  "userConfig": {
+    "minAnswerChars": {
+      "type": "number",
+      "title": "Shortest answer to suggest after",
+      "description": "Skip suggestions after answers shorter than this many characters.",
+      "required": false,
+      "default": 80
+    },
+    "suggestSkills": {
+      "type": "boolean",
+      "title": "Suggest skills and slash commands",
+      "description": "Tell the suggester which skills and slash commands this session has, so a suggestion can be one of them.",
+      "required": false,
+      "default": true
+    },
+    "layout": {
+      "type": "string",
+      "title": "Layout",
+      "description": "\"auto\" draws the suggestions on one row when they fit and one per row otherwise; \"rows\" always draws one per row when the band has room.",
+      "required": false,
+      "default": "auto"
+    },
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Write the suggestions in this language (for example \"French\"). Empty keeps the conversation's own.",
+      "required": false,
+      "default": ""
+    }
+  }
+}
