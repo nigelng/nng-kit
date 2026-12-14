@@ -4,6 +4,13 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-14
+
+- lifecycle 0.31.1, delegate 0.23.1: `progress_pct` and `steps_done` no
+  longer count rows skipped as out of step-scope. Those rows are still to do,
+  so a step-scoped run now shows real progress (for example 5/9) instead of
+  100%. Rows skipped as not scheduled still count.
+
 ## 2026-12-13
 
 - next-steps 1.3.0: `NEXT_STEPS_OFF` (anything but empty, `0` or `false`)

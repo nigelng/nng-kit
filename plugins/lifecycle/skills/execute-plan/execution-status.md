@@ -15,7 +15,7 @@ gate_b_sha: <64 hex | absent>
 gate_b_at: <ISO-8601Z | absent>
 execution:
   status: not-started | in-progress | completed | partial | failed | aborted
-  progress_pct: 0-100
+  progress_pct: 0-100 # (done + not-scheduled skips) / map rows
   steps_done: <int>
   steps_total: <int>
   last_skill: execute-plan | execute-via-grok | execute-via-agy | execute-via-devin | review

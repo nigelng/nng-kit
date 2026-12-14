@@ -628,7 +628,7 @@ assert_headings "scaffold log placed after map" "$work/scaffold.md" \
 assert_count "scaffold one log heading" "$work/scaffold.md" '^## Execution log$' 1
 assert_file_has "scaffold selected pending" "$work/scaffold.md" "| S1 | pending | |"
 assert_file_has "scaffold skipped note" "$work/scaffold.md" "| S2 | skipped | out of step-scope |"
-assert_file_has "scaffold overall" "$work/scaffold.md" "- **Overall:** in-progress ${EM} 50% (1/2)"
+assert_file_has "scaffold overall" "$work/scaffold.md" "- **Overall:** in-progress ${EM} 0% (0/2)"
 assert_file_has "scaffold started_at set" "$work/scaffold.md" 'started_at: "2026-04-01T00:00:00Z"'
 assert_file_has "scaffold status in-progress" "$work/scaffold.md" "  status: in-progress"
 assert_file_lacks "scaffold has no runs yet" "$work/scaffold.md" "  runs:"
@@ -843,7 +843,7 @@ assert_file_has "reexecute clears completed_at" "$work/completed.md" "  complete
 assert_file_has "reexecute keeps started_at" "$work/completed.md" 'started_at: "2026-03-01T00:00:00Z"'
 assert_file_lacks "reexecute drops completed status" "$work/completed.md" "  status: completed"
 
-# batch math: skipped counts toward steps_done; failed does not; round half up
+# batch math: an out-of-step-scope skip and a failure do not count toward steps_done; round half up
 write_stamped "$work/batch.md" <<EOF
 ---
 created_at: "2026-01-01T00:00:00Z"
@@ -872,8 +872,8 @@ printf '%s\n' "$LAST_OUT" >"$work/batch-rows.json"
 run_cmd "$BASH" "$SCRIPT" start "$work/batch.md" execute-via-grok "$work/batch-rows.json" --now 2026-04-01T00:00:00Z
 assert_rc "batch start exits 0" 0
 assert_lock_ok "lock ok after batch start" "$work/batch.md"
-assert_file_has "start progress is 1/3 rounded" "$work/batch.md" "- **Overall:** in-progress ${EM} 33% (1/3)"
-assert_file_has "start steps_done 1" "$work/batch.md" "  steps_done: 1"
+assert_file_has "start progress is 0/3" "$work/batch.md" "- **Overall:** in-progress ${EM} 0% (0/3)"
+assert_file_has "start steps_done 0" "$work/batch.md" "  steps_done: 0"
 run_cmd "$BASH" "$SCRIPT" batch "$work/batch.md" execute-via-grok --done S1 --failed S2 --now 2026-04-01T01:00:00Z
 assert_rc "batch exits 0" 0
 assert_stdout_empty "batch no stdout"
@@ -882,10 +882,10 @@ assert_lock_ok "lock ok after batch" "$work/batch.md"
 assert_file_has "batch marks done" "$work/batch.md" "| S1 | done | |"
 assert_file_has "batch marks failed" "$work/batch.md" "| S2 | failed | |"
 assert_file_has "batch keeps skip" "$work/batch.md" "| S3 | skipped | out of step-scope |"
-assert_file_has "batch progress 2/3 rounds to 67" "$work/batch.md" "- **Overall:** in-progress ${EM} 67% (2/3)"
-assert_file_has "batch steps_done" "$work/batch.md" "  steps_done: 2"
+assert_file_has "batch progress 1/3 rounds to 33" "$work/batch.md" "- **Overall:** in-progress ${EM} 33% (1/3)"
+assert_file_has "batch steps_done" "$work/batch.md" "  steps_done: 1"
 assert_file_has "batch steps_total" "$work/batch.md" "  steps_total: 3"
-assert_file_has "batch progress_pct" "$work/batch.md" "  progress_pct: 67"
+assert_file_has "batch progress_pct" "$work/batch.md" "  progress_pct: 33"
 assert_file_has "batch updated_at" "$work/batch.md" 'updated_at: "2026-04-01T01:00:00Z"'
 assert_file_has "batch keeps started_at" "$work/batch.md" 'started_at: "2026-04-01T00:00:00Z"'
 assert_file_has "batch keeps in-progress" "$work/batch.md" "  status: in-progress"
@@ -1037,6 +1037,7 @@ assert_rc "not-scheduled pass exits 0" 0
 assert_lock_ok "lock ok after not-scheduled pass" "$work/pass-skip.md"
 assert_file_has "not-scheduled is completed" "$work/pass-skip.md" "  status: completed"
 assert_file_has "not-scheduled row kept" "$work/pass-skip.md" "| S2 | skipped | not scheduled |"
+assert_file_has "not-scheduled skip counts as progress" "$work/pass-skip.md" "  steps_done: 2"
 
 # scoped pass: out of step-scope skip → partial
 write_stamped "$work/scoped.md" <<EOF
@@ -1075,7 +1076,7 @@ assert_fm_same "scoped keeps non-execution keys" "$work/scoped.before" "$work/sc
 assert_lock_ok "lock ok after scoped pass" "$work/scoped.md"
 assert_file_has "scoped status partial" "$work/scoped.md" "  status: partial"
 assert_file_has "scoped completed_at null" "$work/scoped.md" "  completed_at: null"
-assert_file_has "scoped overall partial" "$work/scoped.md" "- **Overall:** partial ${EM} 100% (2/2)"
+assert_file_has "scoped overall partial" "$work/scoped.md" "- **Overall:** partial ${EM} 50% (1/2)"
 assert_file_has "scoped selected done" "$work/scoped.md" "| S1 | done | |"
 assert_file_has "scoped skip remains" "$work/scoped.md" "| S2 | skipped | out of step-scope |"
 assert_file_has "scoped run outcome" "$work/scoped.md" "- Outcome: partial"

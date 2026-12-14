@@ -1773,7 +1773,13 @@ recalc_progress() {
   STEPS_DONE=0
   for ((i = 0; i < STEPS_TOTAL; i++)); do
     case ${NEW_ST[$i]} in
-      done | skipped) STEPS_DONE=$((STEPS_DONE + 1)) ;;
+      done) STEPS_DONE=$((STEPS_DONE + 1)) ;;
+      skipped)
+        # An out-of-step-scope skip is unfinished work, not progress.
+        if ! note_blocks_completed "${NEW_NOTE[$i]}"; then
+          STEPS_DONE=$((STEPS_DONE + 1))
+        fi
+        ;;
     esac
   done
   if [[ "$STEPS_TOTAL" -eq 0 ]]; then
