@@ -647,9 +647,9 @@ main() {
 
   case "$launcher" in
     print | headless) ;;
-    # orca|rex|herdr)
+    # orca|rex)
     #   Adapter contract for external terminal/session launchers:
-    #   1. Map <launcher> to its native spawn command (e.g. orca/rex/herdr CLI)
+    #   1. Map <launcher> to its native spawn command (e.g. orca/rex CLI)
     #      operating in $worktree with $model, refusing (exit 3) if the tool
     #      is unavailable or refuses to spawn.
     #   2. Keep $cmd as a single intact argv element (never eval or interpolate
