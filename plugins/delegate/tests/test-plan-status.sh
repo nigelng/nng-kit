@@ -337,6 +337,43 @@ run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-wave.md" grok
 assert_rc "overlap across waves allowed" 0
 assert_jq "different waves both selected" '[.selected[].id] == ["S1","S2"]'
 
+# overlap: a directory cell ("src/") claims every path beneath it, in either
+# row order; a bare "/" claims nothing.
+write_v2 "$work/overlap-dir.md" <<'EOF'
+## Execution map
+
+| ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 | execute | delegate:grok | 1 | — | `src/` | `true` | mid |
+| S2 | execute | delegate:grok | 1 | — | `src/a.sh` | `true` | mid |
+EOF
+run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-dir.md" grok
+assert_rc "directory cell overlap exits 3" 3
+assert_stderr_has "directory cell overlap reason" "REFUSE: S2: files overlap with S1"
+
+write_v2 "$work/overlap-dir-rev.md" <<'EOF'
+## Execution map
+
+| ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 | execute | delegate:grok | 1 | — | `src/a.sh` | `true` | mid |
+| S2 | execute | delegate:grok | 1 | — | `src/` | `true` | mid |
+EOF
+run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-dir-rev.md" grok
+assert_rc "directory cell overlap (reversed) exits 3" 3
+assert_stderr_has "directory cell overlap (reversed) reason" "REFUSE: S2: files overlap with S1"
+
+write_v2 "$work/overlap-root.md" <<'EOF'
+## Execution map
+
+| ID | Tier | Runner | Wave | Depends on | Files | Acceptance | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 | execute | delegate:grok | 1 | — | `/` | `true` | mid |
+| S2 | execute | delegate:grok | 1 | — | `a.sh` | `true` | mid |
+EOF
+run_cmd "$BASH" "$SCRIPT" rows "$work/overlap-root.md" grok
+assert_rc "bare slash cell claims nothing" 0
+
 # brace expansion
 write_v2 "$work/brace.md" <<'EOF'
 ## Execution map

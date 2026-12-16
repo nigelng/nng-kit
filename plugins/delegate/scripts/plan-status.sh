@@ -953,13 +953,22 @@ check_deps() {
   done
 }
 
+# file_covers A B: Files entry A claims path B when they are equal, or when A
+# ends in "/" (a directory cell) and B lies under it. A bare "/" covers nothing.
+# Matches in_union in delegate-review-launch.sh.
+file_covers() {
+  local a=$1 b=$2
+  [[ "$a" == "$b" ]] && return 0
+  [[ "$a" == */ && "$a" != "/" && "$b" == "$a"?* ]]
+}
+
 files_share() {
   local a=$1 b=$2 fa fb
   while IFS= read -r fa; do
     [[ -n "$fa" ]] || continue
     while IFS= read -r fb; do
       [[ -n "$fb" ]] || continue
-      if [[ "$fa" == "$fb" ]]; then
+      if file_covers "$fa" "$fb" || file_covers "$fb" "$fa"; then
         return 0
       fi
     done <<< "$b"

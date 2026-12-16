@@ -50,7 +50,7 @@ Columns and generation rules for the Execution map. Do not restate per-tool pins
 - Missing Runner: `top` → `session`, anything else → `subagent`.
 - Which Runner a row gets: [Runner policy](#runner-policy).
 
-**Files:** repo-relative paths; `—` when a row writes nothing. No overlap within a wave. Escape a literal pipe in a cell as `\|`.
+**Files:** repo-relative paths; `—` when a row writes nothing. A cell ending in `/` claims every path beneath it. No overlap within a wave. Escape a literal pipe in a cell as `\|`.
 
 **Acceptance:** one runnable command; `—` allowed only on `top` rows. Escape a literal pipe in a cell as `\|`.
 

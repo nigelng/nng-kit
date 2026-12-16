@@ -353,6 +353,17 @@ assert_jq "scope legacy untracked" '.untracked == ["src/new.sh"]'
 assert_jq "scope legacy drops absolute plan" \
   '([.outside[], .protected[], .untracked[]] | index("docs/plan.md") == null)'
 
+# in_union: a v2 Files cell ending in "/" covers the paths beneath it; a cell
+# without the slash stays an exact match, and a bare "/" covers nothing.
+run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD '{"map":"v2","files_union":["src/","sub","CLAUDE.md"]}' "$plan_abs"
+assert_rc "scope v2 directory cell exits 0" 0
+assert_jq "scope v2 directory cell covers paths beneath it" \
+  '.outside == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","GEMINI.md","sub/AGENTS.md"]'
+run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD '{"map":"v2","files_union":["/"]}' "$plan_abs"
+assert_rc "scope v2 bare slash cell exits 0" 0
+assert_jq "scope v2 bare slash cell matches nothing" \
+  '.outside == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","CLAUDE.md","GEMINI.md","src/a.sh","src/b.sh","src/new.sh","sub/AGENTS.md"]'
+
 # --- case-variant protected and non-ascii check ---
 
 case_repo="$work/case"

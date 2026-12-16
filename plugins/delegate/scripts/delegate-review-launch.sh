@@ -315,6 +315,21 @@ has_line() {
   return 1
 }
 
+# in_union BLOB PATH: PATH is in the Files union when it equals an entry, or
+# when an entry ends in "/" (a directory cell) and PATH lies under it. A bare
+# "/" entry never matches as a prefix.
+in_union() {
+  local blob=$1 p=$2 line
+  [[ -n "$blob" ]] || return 1
+  while IFS= read -r line; do
+    [[ "$line" == "$p" ]] && return 0
+    if [[ "$line" == */ && "$line" != "/" && "$p" == "$line"?* ]]; then
+      return 0
+    fi
+  done <<< "$blob"
+  return 1
+}
+
 blob_json() {
   local blob=$1
   if [[ -z "$blob" ]]; then
@@ -379,7 +394,7 @@ cmd_scope() {
       fi
     fi
     if [[ "$mapkind" == v2 ]]; then
-      if ! has_line "$union_blob" "$path"; then
+      if ! in_union "$union_blob" "$path"; then
         if [[ -n "$outside_blob" ]]; then
           outside_blob+=$'\n'"$path"
         else

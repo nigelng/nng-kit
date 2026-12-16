@@ -4,6 +4,14 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-16
+
+- lifecycle 0.31.2, delegate 0.23.2: in a v2 map, a Files cell ending in "/"
+  now covers every path beneath it. Files under a listed directory are no
+  longer reported as out of scope, and two rows in one wave that list a
+  directory and a path under it are refused as overlapping. A bare "/" covers
+  nothing.
+
 ## 2026-12-14
 
 - lifecycle 0.31.1, delegate 0.23.1: `progress_pct` and `steps_done` no
