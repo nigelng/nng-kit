@@ -39,9 +39,9 @@ Spawn Tasks per the host: `<skill-dir>/../execute-plan/hosts.md`.
   - `top-plan` = `gemini-4-neon-xhigh` → `claude-opus-5-5-high`
   - `top-review` = `gemini-4-neon-xhigh` (--mode plan) → `claude-opus-5-5-high` (--mode plan)
   - `top-critique` = `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-opus-5-5-high` (agy has no Fable)
-  - `execute` = `gemini-4-hydrogen-high` → `gemini-4-neon-high`
-  - `mid` = implement: `gemini-4-neon-high` → `gemini-4-hydrogen-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
-  - `low` = `gemini-4-hydrogen-medium`
+  - `execute` = `gemini-helium-high` → `gemini-4-neon-medium`
+  - `mid` = implement: `gemini-helium-xhigh` → `gemini-4-neon-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
+  - `low` = `gemini-helium-medium`
 <!-- tiers:generated:per-tool:end -->
 
 <!-- tiers:tool-notes:start -->

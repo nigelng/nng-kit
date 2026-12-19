@@ -4,7 +4,7 @@ Canonical ordered preference lists (`provider-model-version-effort`, left-to-rig
 
 **Roles:** `top-plan` = `/brainstorm`, `/make-plan` and `/critique plan` sessions (Claude Code: a `/make-plan` the user declares small may run at `mid` + advisor; see the Claude overlay). `top-review` = map tier `top`, the batch/final reviews, and `/critique` escalate + closing pass. The `/execute-plan` orchestrator is `mid` on a v2 map (`plan-status.sh rows --lint` exits 0), else `top-review`. `top-critique` (optional) = the `/critique plan` review Task (second family); absent or unpinnable → `top-review`. `execute` is a map tier: it resolves to the host's `execute` pin, else `mid`. Delegates default to it.
 
-**Grunt-work rule:** `execute`/`low` use each tool's free or included models (`grok`: Grok/Composer/Auto, Devin SWE-2.1 then GPT Terra, agy Hydrogen/Neon); Grok `mid` implement adds `claude-sonnet-5-5-high` before `auto`. Review and top rows lead with Gemini Neon, then Sonnet (`mid` review), Opus (`top-plan`/`top-review`) or Fable (`top-critique`; agy Opus). Claude Code is exempt.
+**Grunt-work rule:** `execute`/`low` use each tool's free or included models (`grok`: Grok/Composer/Auto, Devin SWE-2.1 then GPT Terra, agy Helium/Neon); Grok `mid` implement adds `claude-sonnet-5-5-high` before `auto`. Review and top rows lead with Gemini Neon, then Sonnet (`mid` review), Opus (`top-plan`/`top-review`) or Fable (`top-critique`; agy Opus). Claude Code is exempt.
 
 ## Fallback
 
@@ -45,9 +45,9 @@ Spawn Tasks per the host: `<skill-dir>/../execute-plan/hosts.md`.
   - `top-plan` = `gemini-4-neon-xhigh` → `claude-opus-5-5-high`
   - `top-review` = `gemini-4-neon-xhigh` (--mode plan) → `claude-opus-5-5-high` (--mode plan)
   - `top-critique` = `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-opus-5-5-high` (agy has no Fable)
-  - `execute` = `gemini-4-hydrogen-high` → `gemini-4-neon-high`
-  - `mid` = implement: `gemini-4-neon-high` → `gemini-4-hydrogen-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
-  - `low` = `gemini-4-hydrogen-medium`
+  - `execute` = `gemini-helium-high` → `gemini-4-neon-medium`
+  - `mid` = implement: `gemini-helium-xhigh` → `gemini-4-neon-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
+  - `low` = `gemini-helium-medium`
 <!-- tiers:generated:per-tool:end -->
 
 <!-- tiers:tool-notes:start -->
@@ -101,9 +101,9 @@ low(haiku): swe-2-1-medium→claude-haiku-5-5-high
 top-plan: gemini-4-neon-xhigh→claude-opus-5-5-high
 top-review: gemini-4-neon-xhigh→claude-opus-5-5-high
 top-critique: gemini-4-neon-xhigh→gemini-4-carbon-high→claude-opus-5-5-high
-execute: gemini-4-hydrogen-high→gemini-4-neon-high
-mid(auto): implement gemini-4-neon-high→gemini-4-hydrogen-high; review claude-sonnet-5-5-high→gemini-4-neon-high
-low(haiku): gemini-4-hydrogen-medium
+execute: gemini-helium-high→gemini-4-neon-medium
+mid(auto): implement gemini-helium-xhigh→gemini-4-neon-high; review claude-sonnet-5-5-high→gemini-4-neon-high
+low(haiku): gemini-helium-medium
 <!-- tiers:summary:agy:end -->
 
 **Edit:** pins live in `nng-kit/plugins/delegate/scripts/tiers.json`; prose lives here. Edit either, then run `bash scripts/sync-model-tiers.sh`.

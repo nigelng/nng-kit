@@ -670,7 +670,7 @@ for mode in run --print --interactive; do
   rm -f "$work/disabled-agy.env"
   assert_refused_launch "disabled agy $mode (default model) exits 3" agy \
     env NNG_KIT_TIERS="$disabled_agy" PATH="$envstub" STUB_ENV_LOG="$work/disabled-agy.env" \
-    DELEGATE_ENV_ALLOW=STUB_ENV_LOG "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} agy "$repo" 1 gemini-4-hydrogen-high brief
+    DELEGATE_ENV_ALLOW=STUB_ENV_LOG "$BASH" "$SCRIPT" ${mode_args[@]+"${mode_args[@]}"} agy "$repo" 1 gemini-helium-high brief
   if [[ ! -e "$work/disabled-agy.env" ]]; then
     pass "disabled agy $mode never invoked agy stub"
   else

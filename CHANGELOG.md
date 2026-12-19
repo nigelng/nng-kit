@@ -4,6 +4,15 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-19
+
+- lifecycle 0.32.0, delegate 0.24.0: agy execute, mid implement, and low
+  pins move from Gemini 4 Hydrogen to Gemini Helium. Execute is
+  gemini-helium-high with gemini-4-neon-medium fallback; mid implement is
+  gemini-helium-xhigh with gemini-4-neon-high fallback; low is
+  gemini-helium-medium. Hydrogen is no longer a pin or fallback. Neon
+  top-* and agy mid-review leads are unchanged.
+
 ## 2026-12-16
 
 - lifecycle 0.31.2, delegate 0.23.2: in a v2 map, a Files cell ending in "/"
