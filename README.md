@@ -231,7 +231,7 @@ bash plugins/delegate/scripts/tiers.sh policy
 bash plugins/delegate/scripts/tiers.sh headless
 ```
 
-Advisor: not configured by the kit. In Claude Code set `advisorModel` in `settings.json`; in Grok Build install the Advisor plugin and run `/advisor <slug>` per project.
+Advisor: not used by the kit. Claude Code's advisor is deprecated and turns off on 2027-01-05, so don't set `advisorModel` for the kit. The kit doesn't use Grok Build's Advisor plugin either.
 
 ### Guardrail policy (`.conduct`)
 

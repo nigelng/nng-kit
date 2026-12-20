@@ -2,7 +2,7 @@
 
 Canonical ordered preference lists (`provider-model-version-effort`, left-to-right). Map tiers: `top|execute|mid|low`. Aliases (`opus`, `auto`, `sonnet`, `haiku`) are refused. Per-tool rows are generated from `nng-kit/plugins/delegate/scripts/tiers.json`; rows may carry `until: YYYY-MM-DD`; a disabled tool is shown as `disabled` and gets no summary block. A tool-level `until` (shown in the tool's header) applies to every row of that tool.
 
-**Roles:** `top-plan` = `/brainstorm`, `/make-plan` and `/critique plan` sessions (Claude Code: a `/make-plan` the user declares small may run at `mid` + advisor; see the Claude overlay). `top-review` = map tier `top`, the batch/final reviews, and `/critique` escalate + closing pass. The `/execute-plan` orchestrator is `mid` on a v2 map (`plan-status.sh rows --lint` exits 0), else `top-review`. `top-critique` (optional) = the `/critique plan` review Task (second family); absent or unpinnable → `top-review`. `execute` is a map tier: it resolves to the host's `execute` pin, else `mid`. Delegates default to it.
+**Roles:** `top-plan` = `/brainstorm`, `/make-plan` and `/critique plan` sessions. `top-review` = map tier `top`, the batch/final reviews, and `/critique` escalate + closing pass. The `/execute-plan` orchestrator is `mid` on a v2 map (`plan-status.sh rows --lint` exits 0), else `top-review`. `top-critique` (optional) = the `/critique plan` review Task (second family); absent or unpinnable → `top-review`. `execute` is a map tier: it resolves to the host's `execute` pin, else `mid`. Delegates default to it.
 
 **Grunt-work rule:** `execute`/`low` use each tool's free or included models (`grok`: Grok/Composer/Auto, Devin SWE-2.1 then GPT Terra, agy Helium/Neon); Grok `mid` implement adds `claude-sonnet-5-5-high` before `auto`. Review and top rows lead with Gemini Neon, then Sonnet (`mid` review), Opus (`top-plan`/`top-review`) or Fable (`top-critique`; agy Opus). Claude Code is exempt.
 
@@ -12,10 +12,10 @@ Resolve with `tiers.sh resolve <tool> <tier>` (`tiers.sh` = `bash <skill-dir>/..
 Spawn Tasks per the host: the lifecycle plugin's `skills/execute-plan/hosts.md`.
 - **Expired rows (`until: YYYY-MM-DD`):** skip any row whose `until:` date has passed (`today > until`, local date) and log `fallback: expired <slug>`. A tool-level `until` (shown in the tool's header) applies to every row of that tool.
 - **Planning fallback order:** per `tiers.sh order` (registry `planningOrder`), handing off via `/relay:save` + `/relay:pickup`.
-- **Routers:** Grok `auto` (Cost mode, included pool) only (1) as the logged fallback for Grok `execute`, `mid`, and `low` (existing triggers: the pin missing from `grok models`, a usage/quota error, or an explicit `model=auto`; record `fallback: <reason>`), or (2) on a map row with `Model: auto` + `Tier: low` + `Runner: delegate:grok`, recorded `auto(router)`. Never on top or review work. Devin `adaptive` never: it costs more than the pins and has no pool advantage.
+- **Routers:** Grok `auto` (third-party routes bill Other Models) only (1) as the last logged fallback for Grok `execute`, `mid` implement, `low` (triggers: the pin missing from `grok models`, a usage/quota error, or an explicit `model=auto`; record `fallback: <reason>`), or (2) on a map row with `Model: auto` + `Tier: low` + `Runner: delegate:grok`, recorded `auto(router)`. Never on top/review work. Devin `adaptive` never (costs more, no pool advantage).
 - **Tier exhaustion:** if `low` is exhausted → fall back to `mid` (never stall a wave). After its in-row fallbacks, `top-plan` → next tool in the planning fallback order; `top-review` → `top@devin-fusion` when Devin is enabled and not the host, logged `fallback: top-review exhausted`; otherwise stop and ask. It resolves Devin `top-review` (Neon, then Fusion).
-- **Review family:** a mid review pass prefers an allowed model from a different family than the implementer's; if the host has none at mid, proceed and log `same-family mid review` in the run notes. Grok and Devin review with Neon, then Sonnet; agy (Gemini implementer) reviews with Sonnet first, and its Neon fallback logs `same-family mid review`. Top-review is unaffected.
-- **Grok model rule:** on `grok`, `execute`/`low` use its own models only (Grok, Auto); Claude and Gemini only on review, `top-*` and `mid` implement rows, or a manual `model=`. Never GPT.
+- **Review family:** a mid review pass prefers an allowed model from a different family than the implementer's; if the host has none at mid, proceed and log `same-family mid review`. Grok and Devin review with Neon, then Sonnet; agy (Gemini implementer) reviews with Sonnet first, and its Neon fallback logs `same-family mid review`. Top-review is unaffected.
+- **Grok model rule:** on `grok`, `execute`/`low` use its own models only (Grok, Composer, Auto); Claude and Gemini only on review, `top-*` and `mid` implement rows, or a manual `model=`. Never GPT.
 
 ## Per-tool resolution
 
@@ -28,25 +28,25 @@ Spawn Tasks per the host: the lifecycle plugin's `skills/execute-plan/hosts.md`.
   - `mid` = `claude-sonnet-5-5` (effort high; Task(model: "sonnet"))
   - `low` = `claude-haiku-5-5` (effort high; Task(model: "haiku"))
 - **grok** (Grok; cli `grok`; delegate; default review runner `top@claude-headless`):
-  - `top-plan` = `gemini-4-neon-xhigh` → `claude-opus-5-5-high`
-  - `top-review` = `gemini-4-neon-xhigh` (plan mode) → `claude-opus-5-5-high` (plan mode)
-  - `top-critique` = `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
-  - `execute` = `grok-4.7-high` → `auto` (logged fallback)
-  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-5-high` (Grok third-party pool) → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-5-high` (Grok third-party pool)
-  - `low` = `grok-4.7-medium` → `auto` (logged fallback)
+  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high`
+  - `top-review` = `gemini-4-neon-high` (plan mode) → `claude-opus-5-5-medium` (plan mode)
+  - `top-critique` = `gemini-4-neon-high` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
+  - `execute` = `grok-4.7-high` → `composer-2.5` → `auto` (logged fallback)
+  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-5-high` (Grok third-party pool) → `composer-2.5` → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-5-high` (Grok third-party pool)
+  - `low` = `grok-4.7-medium` → `composer-2.5` → `auto` (logged fallback)
 - **devin** (Devin; cli `devin`; delegate; default review runner `top@claude-headless`):
-  - `top-plan` = `gemini-4-neon-xhigh` → `claude-opus-5-5-high` (plain Opus, no Fusion: planning exploration stays on the lead)
-  - `top-review` = `gemini-4-neon-xhigh` → `fusion-claude-opus-5-5-high-sidekick-swe-2-1-medium`
-  - `top-critique` = `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
+  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high` (plain Opus, no Fusion: planning exploration stays on the lead)
+  - `top-review` = `gemini-4-neon-high` → `fusion-claude-opus-5-5-medium-sidekick-swe-2-1-medium`
+  - `top-critique` = `gemini-4-neon-high` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
   - `execute` = `swe-2-1-high` → `swe-2-1-medium` → `gpt-6-1-terra-high`
   - `mid` = implement: `swe-2-1-high` → `gpt-6-1-terra-high`; review passes: `gemini-4-neon-high` → `claude-sonnet-5-5-high`
   - `low` = `swe-2-1-medium` → `claude-haiku-5-5-high`
 - **agy** (Antigravity; cli `agy`; delegate; default review runner `top@claude-headless`):
-  - `top-plan` = `gemini-4-neon-xhigh` → `claude-opus-5-5-high`
-  - `top-review` = `gemini-4-neon-xhigh` (--mode plan) → `claude-opus-5-5-high` (--mode plan)
-  - `top-critique` = `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-opus-5-5-high` (agy has no Fable)
+  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high`
+  - `top-review` = `gemini-4-neon-high` (--mode plan) → `claude-opus-5-5-medium` (--mode plan)
+  - `top-critique` = `gemini-4-neon-high` → `gemini-4-carbon-high` → `claude-opus-5-5-high` (agy has no Fable)
   - `execute` = `gemini-helium-high` → `gemini-4-neon-medium`
-  - `mid` = implement: `gemini-helium-xhigh` → `gemini-4-neon-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
+  - `mid` = implement: `gemini-helium-high` → `gemini-4-neon-high`; review passes: `claude-sonnet-5-5-high` (cross-family to the Gemini implementer) → `gemini-4-neon-high`
   - `low` = `gemini-helium-medium`
 <!-- tiers:generated:per-tool:end -->
 
@@ -80,29 +80,29 @@ low(haiku): claude-haiku-5-5
 <!-- tiers:summary:claude-code:end -->
 
 <!-- tiers:summary:grok:start -->
-top-plan: gemini-4-neon-xhigh→claude-opus-5-5-high
-top-review: gemini-4-neon-xhigh→claude-opus-5-5-high
-top-critique: gemini-4-neon-xhigh→gemini-4-carbon-high→claude-fable-5-2-medium
-execute: grok-4.7-high→auto
-mid(auto): implement grok-4.7-high→claude-sonnet-5-5-high→auto; review gemini-4-neon-high→claude-sonnet-5-5-high
-low(haiku): grok-4.7-medium→auto
+top-plan: gemini-4-neon-high→claude-opus-5-5-high
+top-review: gemini-4-neon-high→claude-opus-5-5-medium
+top-critique: gemini-4-neon-high→gemini-4-carbon-high→claude-fable-5-2-medium
+execute: grok-4.7-high→composer-2.5→auto
+mid(auto): implement grok-4.7-high→claude-sonnet-5-5-high→composer-2.5→auto; review gemini-4-neon-high→claude-sonnet-5-5-high
+low(haiku): grok-4.7-medium→composer-2.5→auto
 <!-- tiers:summary:grok:end -->
 
 <!-- tiers:summary:devin:start -->
-top-plan: gemini-4-neon-xhigh→claude-opus-5-5-high
-top-review: gemini-4-neon-xhigh→fusion-claude-opus-5-5-high-sidekick-swe-2-1-medium
-top-critique: gemini-4-neon-xhigh→gemini-4-carbon-high→claude-fable-5-2-medium
+top-plan: gemini-4-neon-high→claude-opus-5-5-high
+top-review: gemini-4-neon-high→fusion-claude-opus-5-5-medium-sidekick-swe-2-1-medium
+top-critique: gemini-4-neon-high→gemini-4-carbon-high→claude-fable-5-2-medium
 execute: swe-2-1-high→swe-2-1-medium→gpt-6-1-terra-high
 mid(auto): implement swe-2-1-high→gpt-6-1-terra-high; review gemini-4-neon-high→claude-sonnet-5-5-high
 low(haiku): swe-2-1-medium→claude-haiku-5-5-high
 <!-- tiers:summary:devin:end -->
 
 <!-- tiers:summary:agy:start -->
-top-plan: gemini-4-neon-xhigh→claude-opus-5-5-high
-top-review: gemini-4-neon-xhigh→claude-opus-5-5-high
-top-critique: gemini-4-neon-xhigh→gemini-4-carbon-high→claude-opus-5-5-high
+top-plan: gemini-4-neon-high→claude-opus-5-5-high
+top-review: gemini-4-neon-high→claude-opus-5-5-medium
+top-critique: gemini-4-neon-high→gemini-4-carbon-high→claude-opus-5-5-high
 execute: gemini-helium-high→gemini-4-neon-medium
-mid(auto): implement gemini-helium-xhigh→gemini-4-neon-high; review claude-sonnet-5-5-high→gemini-4-neon-high
+mid(auto): implement gemini-helium-high→gemini-4-neon-high; review claude-sonnet-5-5-high→gemini-4-neon-high
 low(haiku): gemini-helium-medium
 <!-- tiers:summary:agy:end -->
 

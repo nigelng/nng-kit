@@ -273,14 +273,14 @@ probe_headless() {
   claude_ver=$(get_claude_version)
   marker=$(probe_marker_path)
 
-  prompt="Call the advisor tool once now. If the advisor tool is available and returns, reply with the exact single token ADVISOR_OK and nothing else. If the advisor tool is absent or unavailable, reply with the exact single token ADVISOR_MISSING and nothing else."
+  prompt="Reply with the exact single token PROBE_OK and nothing else. Do not use any tools."
 
   probe_rc=0
   probe_out=$(claude -p --model "$model" --permission-mode "$perm_mode" --output-format text "$prompt" 2>/dev/null) || probe_rc=$?
   trimmed=$(trim_ws "$probe_out")
 
-  if [[ "$probe_rc" -ne 0 || "$trimmed" != "ADVISOR_OK" ]]; then
-    refuse "probe" "advisor probe failed (rc=$probe_rc, output='$trimmed')"
+  if [[ "$probe_rc" -ne 0 || "$trimmed" != "PROBE_OK" ]]; then
+    refuse "probe" "liveness probe failed (rc=$probe_rc, output='$trimmed')"
   fi
 
   mkdir -p "$(dirname "$marker")"

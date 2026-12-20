@@ -4,6 +4,27 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-20
+
+- lifecycle 0.32.1, delegate 0.24.1: Claude Code's advisor tool is
+  deprecated, so `/make-plan` no longer offers a `mid` + advisor run for
+  small plans; planning always runs at `top-plan`.
+- lifecycle 0.32.2: the headless `/conduct` probe (`launch.sh probe
+  headless`) is now a plain liveness check that expects `PROBE_OK`; it no
+  longer calls the advisor, so headless runs keep working after the advisor
+  turns off. Unattended workers no longer stop on an unavailable advisor.
+  Existing probe markers stay valid.
+- lifecycle 0.32.3, delegate 0.24.2: Grok `execute`, `mid` implement and
+  `low` now fall back to `composer-2.5` (first-party pool) before `auto`.
+  `auto` is no longer described as free: on legacy plans a request it routes
+  to a third-party model draws from the Other Models pool at list price.
+- lifecycle 0.32.4, delegate 0.24.3: Grok, Devin and agy `top-plan`,
+  `top-review` and `top-critique` lead with gemini-4-neon-high instead of
+  xhigh, and their Opus `top-review` fallback runs at medium (Devin:
+  fusion-claude-opus-5-5-medium-sidekick-swe-2-1-medium). agy `mid` implement
+  moves from gemini-helium-xhigh to gemini-helium-high. Lower effort keeps
+  quota and third-party pools for the rows that need them.
+
 ## 2026-12-19
 
 - lifecycle 0.32.0, delegate 0.24.0: agy execute, mid implement, and low
