@@ -302,6 +302,7 @@ assert_file "tmp extra kept" "$tmp_repo/.claude/tmp/exec-review-grok-1-extra" $'
 scope_repo="$work/scope"
 new_repo "$scope_repo"
 mkdir -p "$scope_repo/src" "$scope_repo/sub" "$scope_repo/.cursor/rules" \
+  "$scope_repo/.grok/rules" "$scope_repo/.claude/rules" \
   "$scope_repo/.agents" "$scope_repo/.github/workflows" "$scope_repo/docs"
 printf 'a\n' >"$scope_repo/src/a.sh"
 printf 'b\n' >"$scope_repo/src/b.sh"
@@ -309,18 +310,23 @@ printf 'c\n' >"$scope_repo/CLAUDE.md"
 printf 'd\n' >"$scope_repo/sub/AGENTS.md"
 printf 'e\n' >"$scope_repo/GEMINI.md"
 printf 'f\n' >"$scope_repo/.cursor/rules/x.md"
+printf 'i\n' >"$scope_repo/.grok/rules/r.md"
+printf 'j\n' >"$scope_repo/.claude/rules/r.md"
 printf 'g\n' >"$scope_repo/.agents/y.md"
 printf 'h\n' >"$scope_repo/.github/workflows/z.yml"
 printf 'plan\n' >"$scope_repo/docs/plan.md"
 commit_paths "$scope_repo" add-scope \
   src/a.sh src/b.sh CLAUDE.md sub/AGENTS.md GEMINI.md \
-  .cursor/rules/x.md .agents/y.md .github/workflows/z.yml docs/plan.md
+  .cursor/rules/x.md .agents/y.md .github/workflows/z.yml docs/plan.md \
+  .grok/rules/r.md .claude/rules/r.md
 printf 'a2\n' >"$scope_repo/src/a.sh"
 printf 'b2\n' >"$scope_repo/src/b.sh"
 printf 'c2\n' >"$scope_repo/CLAUDE.md"
 printf 'd2\n' >"$scope_repo/sub/AGENTS.md"
 printf 'e2\n' >"$scope_repo/GEMINI.md"
 printf 'f2\n' >"$scope_repo/.cursor/rules/x.md"
+printf 'i2\n' >"$scope_repo/.grok/rules/r.md"
+printf 'j2\n' >"$scope_repo/.claude/rules/r.md"
 printf 'g2\n' >"$scope_repo/.agents/y.md"
 printf 'h2\n' >"$scope_repo/.github/workflows/z.yml"
 printf 'plan2\n' >"$scope_repo/docs/plan.md"
@@ -337,9 +343,9 @@ plan_abs="$scope_repo/docs/plan.md"
 run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD "$work/rows-v2.json" "$plan_abs"
 assert_rc "scope v2 exits 0" 0
 assert_jq "scope v2 outside" \
-  '.outside == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","GEMINI.md","src/b.sh","src/new.sh","sub/AGENTS.md"]'
+  '.outside == [".agents/y.md",".claude/rules/r.md",".cursor/rules/x.md",".github/workflows/z.yml",".grok/rules/r.md","GEMINI.md","src/b.sh","src/new.sh","sub/AGENTS.md"]'
 assert_jq "scope v2 protected" \
-  '.protected == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","CLAUDE.md","GEMINI.md","sub/AGENTS.md"]'
+  '.protected == [".agents/y.md",".claude/rules/r.md",".cursor/rules/x.md",".github/workflows/z.yml",".grok/rules/r.md","CLAUDE.md","GEMINI.md","sub/AGENTS.md"]'
 assert_jq "scope v2 untracked" '.untracked == ["src/new.sh"]'
 assert_jq "scope v2 drops union and plan and tmp" \
   '([.outside[], .protected[], .untracked[]] | index("src/a.sh") == null) and ([.outside[], .protected[], .untracked[]] | index("docs/plan.md") == null) and ([.outside[], .protected[], .untracked[]] | index(".claude/tmp/junk") == null)'
@@ -348,7 +354,7 @@ run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD "$work/rows-legacy.json" "$plan_
 assert_rc "scope legacy exits 0" 0
 assert_jq "scope legacy outside empty" '.outside == []'
 assert_jq "scope legacy still protects" \
-  '.protected == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","CLAUDE.md","GEMINI.md","sub/AGENTS.md"]'
+  '.protected == [".agents/y.md",".claude/rules/r.md",".cursor/rules/x.md",".github/workflows/z.yml",".grok/rules/r.md","CLAUDE.md","GEMINI.md","sub/AGENTS.md"]'
 assert_jq "scope legacy untracked" '.untracked == ["src/new.sh"]'
 assert_jq "scope legacy drops absolute plan" \
   '([.outside[], .protected[], .untracked[]] | index("docs/plan.md") == null)'
@@ -358,11 +364,11 @@ assert_jq "scope legacy drops absolute plan" \
 run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD '{"map":"v2","files_union":["src/","sub","CLAUDE.md"]}' "$plan_abs"
 assert_rc "scope v2 directory cell exits 0" 0
 assert_jq "scope v2 directory cell covers paths beneath it" \
-  '.outside == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","GEMINI.md","sub/AGENTS.md"]'
+  '.outside == [".agents/y.md",".claude/rules/r.md",".cursor/rules/x.md",".github/workflows/z.yml",".grok/rules/r.md","GEMINI.md","sub/AGENTS.md"]'
 run_cmd bash "$SCRIPT" scope "$scope_repo" HEAD '{"map":"v2","files_union":["/"]}' "$plan_abs"
 assert_rc "scope v2 bare slash cell exits 0" 0
 assert_jq "scope v2 bare slash cell matches nothing" \
-  '.outside == [".agents/y.md",".cursor/rules/x.md",".github/workflows/z.yml","CLAUDE.md","GEMINI.md","src/a.sh","src/b.sh","src/new.sh","sub/AGENTS.md"]'
+  '.outside == [".agents/y.md",".claude/rules/r.md",".cursor/rules/x.md",".github/workflows/z.yml",".grok/rules/r.md","CLAUDE.md","GEMINI.md","src/a.sh","src/b.sh","src/new.sh","sub/AGENTS.md"]'
 
 # --- case-variant protected and non-ascii check ---
 

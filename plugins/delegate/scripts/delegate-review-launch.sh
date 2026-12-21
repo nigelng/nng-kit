@@ -279,6 +279,8 @@ is_protected() {
   esac
   case "$p" in
     .cursor/rules | .cursor/rules/*) return 0 ;;
+    .grok/rules | .grok/rules/*) return 0 ;;
+    .claude/rules | .claude/rules/*) return 0 ;;
     .agents | .agents/*) return 0 ;;
     .github/workflows | .github/workflows/*) return 0 ;;
     *) return 1 ;;

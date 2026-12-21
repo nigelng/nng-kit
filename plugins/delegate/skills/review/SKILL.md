@@ -6,7 +6,7 @@ description: >-
   reviewer from `tiers.sh runners`). Read-only; never fixes or commits. Args:
   <plan> [ID] [base=<ref>] [runner=top@…]. Use for `/delegate:review`.
 argument-hint: "<plan> [ID] [base=<ref>] [runner=top@…]"
-allowed-tools: Read, Write, Glob, Grep, Task, AskUserQuestion, Bash(bash:*), Bash(git:*), Bash(which:*), Bash(agent:*), Bash(agy:*), Bash(devin:*), Bash(mkdir:*), Bash(rm:*), Bash(date:*)
+allowed-tools: Read, Write, Glob, Grep, Task, AskUserQuestion, Bash(bash:*), Bash(git:*), Bash(which:*), Bash(grok:*), Bash(agy:*), Bash(devin:*), Bash(mkdir:*), Bash(rm:*), Bash(date:*)
 disable-model-invocation: true
 ---
 

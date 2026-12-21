@@ -48,7 +48,7 @@ When a round has any `blocking`/`important` from the lean or rules Task, run one
 
 ## Rules lens
 
-One read-only `mid` Task in round 1, alongside lean and security. The session lists the root and per-changed-directory `CLAUDE.md`/`AGENTS.md`, `.cursor/rules/**`, and the skills they name.
+One read-only `mid` Task in round 1, alongside lean and security. The session lists the root and per-changed-directory `CLAUDE.md`/`AGENTS.md`, `.{cursor,grok,claude}/rules/**`, and the skills they name.
 
 - A rule file the diff modifies is read from the base ref (`git show <base>:<path>`), not the changed version.
 - A rule file the diff adds is not loaded as a rule.

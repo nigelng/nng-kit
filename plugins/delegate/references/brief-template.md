@@ -8,7 +8,7 @@
 3. **Do not** edit the plan file in any way — including YAML frontmatter and
    `## Execution log` (Claude owns status writes; the delegated backend never
    touches them). Also **do not** edit: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
-   `.cursor/rules`, `.agents/` rules, or CI workflows/config.
+   `.{cursor,grok,claude}/rules`, `.agents/` rules, or CI workflows/config.
 4. Run the plan's Verification **test** command(s) before finishing (and other
    Verification commands that apply to your scoped changes).
 5. **Do not** commit, push, or change git branches.
@@ -96,7 +96,7 @@ After the table, paste each row's Implementation-step text verbatim.
 Apply every numbered fix below exactly. Do not invent extra edits. Diff
 excerpts show the failure; they are not a second task list. Do not edit the
 plan file (frontmatter or `## Execution log`), `CLAUDE.md`, `AGENTS.md`,
-`GEMINI.md`, `.cursor/rules`, `.agents/` rules, or CI workflows/config. Do not
+`GEMINI.md`, `.{cursor,grok,claude}/rules`, `.agents/` rules, or CI workflows/config. Do not
 commit, push, or change git branches. Stay inside the write allowlist (each
 row's Files under **Rows**). Re-run each row's Acceptance and the quoted
 Verification.

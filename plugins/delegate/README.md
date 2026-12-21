@@ -269,6 +269,9 @@ review. Gitignored paths are not covered by the guard. The review must end
 with the `FINDINGS:`/`VERDICT:` trailer; `verdict` maps it to PASS / FIX /
 FAIL, and a PASS also requires the verifier summary PASS and an empty
 `outside` + `protected` scope — host evidence overrides a reviewer PASS.
+Protected means any `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, and anything
+under `.cursor/rules`, `.grok/rules`, `.claude/rules`, `.agents/` or
+`.github/workflows`.
 Reviewer failure (`ok: false`) stops and asks; it is never reported as
 PASS.
 

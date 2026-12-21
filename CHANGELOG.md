@@ -4,6 +4,20 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-21
+
+- lifecycle 0.32.5, delegate 0.24.4: wording left over from the Cursor era is
+  corrected for Grok Build. `/delegate:execute-via-grok` and
+  `/delegate:review` now allow the `grok` command instead of `agent`, so
+  the `grok models` preflight no longer asks for permission. Skills name
+  Grok's session `plan.md` and its bundled `/code-review` instead of
+  `.cursor/plans` and `/review-bugbot`. The Grok `mid` relaunch note no
+  longer restates a chain that had drifted from `model-tiers.md`.
+- lifecycle 0.32.6, delegate 0.24.5: `.grok/rules` and `.claude/rules` are
+  now protected like `.cursor/rules`. The delegate review scope check
+  reports an edit to either as a `protected` finding, the implementer brief
+  forbids editing them, and the `/critique change` rules lens reads them.
+
 ## 2026-12-20
 
 - lifecycle 0.32.1, delegate 0.24.1: Claude Code's advisor tool is

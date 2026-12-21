@@ -240,8 +240,8 @@ or "tag to trigger CI publish."
   hidden `refs/plan-archive/<slug>` ref (pushed only after approval) and, via
   `/retro`, a durable `docs/decisions/` record.
 - **Built-in Plan** (Grok Build Plan mode / Claude Code `/plan`) — same "ready for
-  steps" case, but product-owned artifacts under `~/.cursor/plans` or
-  `~/.claude/plans` (not the fleet `docs/plans/**` contract). Claude `/plan`
+  steps" case, but product-owned artifacts (Grok's session `plan.md` or
+  `~/.claude/plans`; not the fleet `docs/plans/**` contract). Claude `/plan`
   often continues into implementation after approval; `/make-plan` never does.
   Promote product plans into `docs/plans/**` before `/critique` / `/execute-plan`.
 

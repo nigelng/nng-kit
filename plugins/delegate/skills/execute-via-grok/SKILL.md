@@ -9,7 +9,7 @@ description: >-
   /delegate:execute-via-grok (or /execute-via-grok) or wants Grok Build CLI to
   implement a fleet plan while Claude gates and reviews.
 argument-hint: "[plan-file] [step-scope] [safe|no-force] [model=<slug>]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Task, Bash(bash:*), Bash(git:*), Bash(agent:*), Bash(which:*), Bash(mkdir:*), Bash(rm:*), Bash(cd:*), Bash(date:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, Task, Bash(bash:*), Bash(git:*), Bash(grok:*), Bash(which:*), Bash(mkdir:*), Bash(rm:*), Bash(cd:*), Bash(date:*)
 disable-model-invocation: true
 ---
 
@@ -67,8 +67,8 @@ dotted slug exactly as printed. Pin base (drop `-high`) not in `grok models`
 `model=<slug>` overrides the pin; its base must be in `grok models` (`auto`
 is allowed); otherwise stop and show that list. `model=auto` is
 `fallback: model=auto`. A listed pin that then fails usage or quota is core
-Step 6: relaunch on the chain's next pin, only for `execute`, `mid`, `low`
-(`mid`: Sonnet, then `auto`). Never relaunch a run that already used `auto`.
+Step 6: relaunch on the chain's next pin, only for `execute`, `mid`, `low`.
+Never relaunch a run that already used `auto`.
 
 ## Script calls
 

@@ -44,7 +44,7 @@ for each Task, and delete them once the run ends.
 
 Never silent “Ship as-is” while `blocking` / unresolved `important` remain; never lean past 2 rounds.
 
-Fleet multi-mode critique (not Grok `/review` / `/review-bugbot` / `/review-security`). When security tooling runs as a sub-step here, do not also tell the user to run `/review-security`.
+Fleet multi-mode critique (not Grok's bundled `/code-review`). When security tooling runs as a sub-step here, do not also tell the user to run a separate security review.
 
 ## When to use / skip
 
@@ -150,7 +150,7 @@ fix batch, run the closing-fix re-check ([change-review.md](change-review.md#clo
 
 ## Plan mode
 
-Review a plan in `docs/plans/**` (or promoted `.cursor/plans/`) for residual
+Review a plan in `docs/plans/**` for residual
 failure modes. The session applies plan-file edits and stamps: warn once and
 recommend switching if below the host's **top-plan** pin
 (`tiers.sh resolve <host> top-plan`), never block; if the session model is
@@ -286,7 +286,7 @@ Full Repository Path: <absolute repository path>
 Diff: <uncommitted changes | branch changes>
 ```
 
-Use `uncommitted changes` for working-tree / HEAD-diff reviews; `branch changes` when reviewing branch/PR scope. Add `Base Branch:` / `Custom Instructions:` only when needed (same rules as Grok review-security).
+Use `uncommitted changes` for working-tree / HEAD-diff reviews; `branch changes` when reviewing branch/PR scope. Add `Base Branch:` / `Custom Instructions:` only when needed.
 
 Retry once on incorrect invocation or transient failure; then stop and report the blocker.
 
@@ -296,7 +296,7 @@ If a security-review skill, plugin, or subagent with the same role exists, invok
 
 #### Inline fallback (tooling unavailable)
 
-One short mid-tier read-only Task on trust-boundary issues only: injection, authz, secrets in logs, SSRF, unsafe deserialization. Cap findings; no 9-category essay.
+One short mid-tier read-only Task on trust-boundary issues only: injection, authz, secrets in logs, SSRF, unsafe deserialization. Cap findings.
 
 #### Merge security findings
 

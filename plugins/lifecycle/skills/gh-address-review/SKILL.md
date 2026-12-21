@@ -44,7 +44,7 @@ Check `pr-feedback.sh` JSON (`pr`, `threads`, `reviews`, `comments`, `checks`, `
 
 - Non-zero exit → report the error and **stop**.
 - `pr.state` must be `OPEN`; otherwise report and **stop**.
-- `pr.is_cross_repository` is `true` → fork/cross-repo PRs are unsupported in Phase 1; report and **stop**.
+- `pr.is_cross_repository` is `true` → fork/cross-repo PRs are unsupported; report and **stop**.
 - `pr.head_ref` must equal `branch=` (non-empty); on mismatch, report both names and **stop** without switching branches.
 - Always verify `git merge-base --is-ancestor <pr.head_oid> HEAD`; if it fails (or `upstream=` equals `origin/<pr.head_ref>` and `behind>0`), **stop** and ask the user to sync/fetch first (never pull, rebase, or merge automatically).
 - Unpushed commits: if `upstream=` equals `origin/<pr.head_ref>` and `ahead>0`, list them via `git log --oneline @{upstream}..HEAD`; if `upstream=none` or `upstream=` differs from `origin/<pr.head_ref>` (e.g. tracks `origin/<default>`), list commits beyond `pr.head_oid` via `git log --oneline <pr.head_oid>..HEAD`. Tell the user they will ship with Step 5's push.

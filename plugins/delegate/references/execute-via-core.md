@@ -122,7 +122,7 @@ Stop and report on any failure. **Never stash for the user.**
    **stop** and report that `<backend>` is disabled (`model=<slug>` does not bypass it); do not
    probe the CLI, `cd`, or write status. Exit 2 → stop, show stderr.
 
-1. **Backend CLI & auth preflight (skill hook)** — calling skill's check (`which agent` / `which agy`
+1. **Backend CLI & auth preflight (skill hook)** — calling skill's check (`which grok` / `which agy`
    + auth/model / `which devin` + `devin auth status`). Missing/unauthenticated → stop with install/
    login hint. Model listing here; slug choice waits for **Model default**.
 2. **Repo root** — `git rev-parse --show-toplevel`; record and `cd` to the printed **literal**
@@ -513,6 +513,6 @@ Run **Status audit** `batch` (step-scope IDs passed) and `terminal` on the outco
   permission stderr, timeout, or a non-clean terminal event). `safe`/`no-force` has no verdict JSON;
   Step 7 still has to pass.
 - Claude writes plan status only via `plan-status.sh` (`start`,`batch`,`terminal`); never hand-edit
-  the plan, and never edit `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.agents/` rules,
+  the plan, and never edit `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.{cursor,grok,claude}/rules`, `.agents/`,
   or CI workflows during the loop. **The delegated backend must never** edit the plan (brief
   forbids it, incl. frontmatter and Execution log) or protected repo config.
