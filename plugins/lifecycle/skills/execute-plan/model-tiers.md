@@ -15,18 +15,18 @@ Spawn Tasks per the host: `<skill-dir>/../execute-plan/hosts.md`.
 
 <!-- tiers:generated:per-tool:start -->
 - **claude-code** (Claude Code; cli `claude`; default review runner `top@claude-task`):
-  - `top-plan` = `claude-opus-5-5` (effort high (xhigh for large/risky plans); Task(model: "opus")) → `claude-fable-5-2` (effort medium; Task(model: "fable"))
-  - `top-review` = `claude-opus-5-5` (effort medium; Task(model: "opus"))
+  - `top-plan` = `claude-opus-5-6` (effort high (xhigh for large/risky plans); Task(model: "opus")) → `claude-fable-5-2` (effort medium; Task(model: "fable"))
+  - `top-review` = `claude-opus-5-6` (effort medium; Task(model: "opus"))
   - `top-critique` = `claude-fable-5-2` (effort medium; Task(model: "fable"))
   - `execute` = none (resolves to `mid`)
-  - `mid` = `claude-sonnet-5-5` (effort high; Task(model: "sonnet"))
+  - `mid` = `claude-sonnet-5-6` (effort high; Task(model: "sonnet"))
   - `low` = `claude-haiku-5-5` (effort high; Task(model: "haiku"))
 - **grok** (Grok; cli `grok`; delegate; default review runner `top@claude-headless`):
-  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high`
-  - `top-review` = `gemini-4-neon-high` (plan mode) → `claude-opus-5-5-medium` (plan mode)
+  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-6-high`
+  - `top-review` = `gemini-4-neon-high` (plan mode) → `claude-opus-5-6-medium` (plan mode)
   - `top-critique` = `gemini-4-neon-high` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
   - `execute` = `grok-4.7-high` → `composer-2.5` → `auto` (logged fallback)
-  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-5-high` (Grok third-party pool) → `composer-2.5` → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-5-high` (Grok third-party pool)
+  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-6-high` (Grok third-party pool) → `composer-2.5` → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-6-high` (Grok third-party pool)
   - `low` = `grok-4.7-medium` → `composer-2.5` → `auto` (logged fallback)
 - **devin** (Devin; cli `devin`; delegate; default review runner `top@claude-headless`):
   - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high` (plain Opus, no Fusion: planning exploration stays on the lead)

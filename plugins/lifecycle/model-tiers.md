@@ -4,7 +4,7 @@ Canonical ordered preference lists (`provider-model-version-effort`, left-to-rig
 
 **Roles:** `top-plan` = `/brainstorm`, `/make-plan` and `/critique plan` sessions. `top-review` = map tier `top`, the batch/final reviews, and `/critique` escalate + closing pass. The `/execute-plan` orchestrator is `mid` on a v2 map (`plan-status.sh rows --lint` exits 0), else `top-review`. `top-critique` (optional) = the `/critique plan` review Task (second family); absent or unpinnable → `top-review`. `execute` is a map tier: it resolves to the host's `execute` pin, else `mid`. Delegates default to it.
 
-**Grunt-work rule:** `execute`/`low` use each tool's free or included models (`grok`: Grok/Composer/Auto, Devin SWE-2.1 then GPT Terra, agy Helium/Neon); Grok `mid` implement adds `claude-sonnet-5-5-high` before `auto`. Review and top rows lead with Gemini Neon, then Sonnet (`mid` review), Opus (`top-plan`/`top-review`) or Fable (`top-critique`; agy Opus). Claude Code is exempt.
+**Grunt-work rule:** `execute`/`low` use each tool's free or included models (`grok`: Grok/Composer/Auto, Devin SWE-2.1 then GPT Terra, agy Helium/Neon); Grok `mid` implement adds `claude-sonnet-5-6-high` before `auto`. Review and top rows lead with Gemini Neon, then Sonnet (`mid` review), Opus (`top-plan`/`top-review`) or Fable (`top-critique`; agy Opus). Claude Code is exempt.
 
 ## Fallback
 
@@ -21,18 +21,18 @@ Spawn Tasks per the host: `<skill-dir>/../execute-plan/hosts.md`.
 
 <!-- tiers:generated:per-tool:start -->
 - **claude-code** (Claude Code; cli `claude`; default review runner `top@claude-task`):
-  - `top-plan` = `claude-opus-5-5` (effort high (xhigh for large/risky plans); Task(model: "opus")) → `claude-fable-5-2` (effort medium; Task(model: "fable"))
-  - `top-review` = `claude-opus-5-5` (effort medium; Task(model: "opus"))
+  - `top-plan` = `claude-opus-5-6` (effort high (xhigh for large/risky plans); Task(model: "opus")) → `claude-fable-5-2` (effort medium; Task(model: "fable"))
+  - `top-review` = `claude-opus-5-6` (effort medium; Task(model: "opus"))
   - `top-critique` = `claude-fable-5-2` (effort medium; Task(model: "fable"))
   - `execute` = none (resolves to `mid`)
-  - `mid` = `claude-sonnet-5-5` (effort high; Task(model: "sonnet"))
+  - `mid` = `claude-sonnet-5-6` (effort high; Task(model: "sonnet"))
   - `low` = `claude-haiku-5-5` (effort high; Task(model: "haiku"))
 - **grok** (Grok; cli `grok`; delegate; default review runner `top@claude-headless`):
-  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high`
-  - `top-review` = `gemini-4-neon-high` (plan mode) → `claude-opus-5-5-medium` (plan mode)
+  - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-6-high`
+  - `top-review` = `gemini-4-neon-high` (plan mode) → `claude-opus-5-6-medium` (plan mode)
   - `top-critique` = `gemini-4-neon-high` → `gemini-4-carbon-high` → `claude-fable-5-2-medium`
   - `execute` = `grok-4.7-high` → `composer-2.5` → `auto` (logged fallback)
-  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-5-high` (Grok third-party pool) → `composer-2.5` → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-5-high` (Grok third-party pool)
+  - `mid` = implement: `grok-4.7-high` → `claude-sonnet-5-6-high` (Grok third-party pool) → `composer-2.5` → `auto` (logged fallback); review passes: `gemini-4-neon-high` → `claude-sonnet-5-6-high` (Grok third-party pool)
   - `low` = `grok-4.7-medium` → `composer-2.5` → `auto` (logged fallback)
 - **devin** (Devin; cli `devin`; delegate; default review runner `top@claude-headless`):
   - `top-plan` = `gemini-4-neon-high` → `claude-opus-5-5-high` (plain Opus, no Fusion: planning exploration stays on the lead)
@@ -71,20 +71,20 @@ Spawn Tasks per the host: `<skill-dir>/../execute-plan/hosts.md`.
 External runners (every runner except `top@session` and `top@claude-task`) run through the delegate plugin's review launcher. They read the host's verify-script summary and never run Verification themselves, and they run under a git guard that reverts any reviewer edit. A reviewer failure (launch error, quota, timeout, guard trip, missing or inconsistent verdict) → stop and ask: retry, the host's `defaultReviewRunner`, or abort.
 
 <!-- tiers:summary:claude-code:start -->
-top-plan: claude-opus-5-5→claude-fable-5-2
-top-review: claude-opus-5-5
+top-plan: claude-opus-5-6→claude-fable-5-2
+top-review: claude-opus-5-6
 top-critique: claude-fable-5-2
 execute: none
-mid(auto): claude-sonnet-5-5
+mid(auto): claude-sonnet-5-6
 low(haiku): claude-haiku-5-5
 <!-- tiers:summary:claude-code:end -->
 
 <!-- tiers:summary:grok:start -->
-top-plan: gemini-4-neon-high→claude-opus-5-5-high
-top-review: gemini-4-neon-high→claude-opus-5-5-medium
+top-plan: gemini-4-neon-high→claude-opus-5-6-high
+top-review: gemini-4-neon-high→claude-opus-5-6-medium
 top-critique: gemini-4-neon-high→gemini-4-carbon-high→claude-fable-5-2-medium
 execute: grok-4.7-high→composer-2.5→auto
-mid(auto): implement grok-4.7-high→claude-sonnet-5-5-high→composer-2.5→auto; review gemini-4-neon-high→claude-sonnet-5-5-high
+mid(auto): implement grok-4.7-high→claude-sonnet-5-6-high→composer-2.5→auto; review gemini-4-neon-high→claude-sonnet-5-6-high
 low(haiku): grok-4.7-medium→composer-2.5→auto
 <!-- tiers:summary:grok:end -->
 

@@ -4,6 +4,13 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-22
+
+- lifecycle 0.32.7, delegate 0.24.6: Claude Code and Grok tiers move to
+  Opus 5.6 and Sonnet 5.6 (`claude-opus-5-6`, `claude-sonnet-5-6`; Grok
+  `-high`/`-medium` variants). Haiku stays on 5.5. Devin and agy keep
+  their Opus and Sonnet 5.5 slugs until those tools offer 5.6.
+
 ## 2026-12-21
 
 - lifecycle 0.32.5, delegate 0.24.4: wording left over from the Cursor era is
