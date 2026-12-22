@@ -8,6 +8,9 @@
 # objects merge, arrays replace). KIT_TODAY overrides the date for tests;
 # a row or tool is expired when today > until (string compare).
 #
+# lists prints what tools, delegates and runners print, in one call: a
+# "tool", "delegate" or "runner" tag, a tab, then the value.
+#
 # authenv <tool> prints the merged authEnv names, one per line (the
 # launchers validate them). runner-tool <runner> prints the tool whose
 # reviewRunners lists <runner>; a runner listed by several tools resolves
@@ -33,7 +36,7 @@ die() {
 }
 
 usage() {
-  echo "usage: tiers.sh tools|host|order|delegates|runners|launcher|policy|headless|validate" >&2
+  echo "usage: tiers.sh tools|host|order|delegates|runners|lists|launcher|policy|headless|validate" >&2
   echo "       tiers.sh resolve <tool> <tier> [--role implement|review]" >&2
   echo "       tiers.sh authenv <tool> | runner-tool <runner>" >&2
 }
@@ -183,9 +186,24 @@ CONDUCT_PROBLEMS_JQ='
 # shellcheck disable=SC2016 # jq program, not shell expansion
 TOOL_ORDER='(($r.planningOrder // []) + ((($r.tools // {}) | keys_unsorted) - ($r.planningOrder // [])))'
 
+# Shared by the single-list commands and `lists`.
+TOOLS_JQ="${TOOL_ORDER}[] as \$t
+  | select((\$r.tools[\$t].enabled // false) == true) | \$t"
+DELEGATES_JQ="${TOOL_ORDER}[] as \$t
+  | select((\$r.tools[\$t].delegate // false) == true) | \$t"
+RUNNERS_JQ="[ ${TOOL_ORDER}[] as \$t | ((\$r.tools[\$t].reviewRunners // {}) | keys_unsorted[]) ]
+  | reduce .[] as \$x ([]; if index(\$x) == null then . + [\$x] else . end)
+  | .[] | select(. != \"session\") | \"top@\(.)\""
+
 cmd_tools() {
-  jq -r ". as \$r | ${TOOL_ORDER}[] as \$t
-    | select((\$r.tools[\$t].enabled // false) == true) | \$t" <<<"$REGISTRY"
+  jq -r ". as \$r | $TOOLS_JQ" <<<"$REGISTRY"
+}
+
+cmd_lists() {
+  jq -r ". as \$r
+    | ($TOOLS_JQ | \"tool\t\(.)\"),
+      ($DELEGATES_JQ | \"delegate\t\(.)\"),
+      ($RUNNERS_JQ | \"runner\t\(.)\")" <<<"$REGISTRY"
 }
 
 cmd_host() {
@@ -198,15 +216,11 @@ cmd_order() {
 }
 
 cmd_delegates() {
-  jq -r ". as \$r | ${TOOL_ORDER}[] as \$t
-    | select((\$r.tools[\$t].delegate // false) == true) | \$t" <<<"$REGISTRY"
+  jq -r ". as \$r | $DELEGATES_JQ" <<<"$REGISTRY"
 }
 
 cmd_runners() {
-  jq -r ". as \$r
-    | [ ${TOOL_ORDER}[] as \$t | ((\$r.tools[\$t].reviewRunners // {}) | keys_unsorted[]) ]
-    | reduce .[] as \$x ([]; if index(\$x) == null then . + [\$x] else . end)
-    | .[] | select(. != \"session\") | \"top@\(.)\"" <<<"$REGISTRY"
+  jq -r ". as \$r | $RUNNERS_JQ" <<<"$REGISTRY"
 }
 
 require_tool() {
@@ -650,7 +664,7 @@ main() {
       [[ $# -eq 0 ]] || { usage; exit 2; }
       cmd_headless
       ;;
-    tools | host | order | delegates | runners | validate)
+    tools | host | order | delegates | runners | lists | validate)
       [[ $# -eq 0 ]] || { usage; exit 2; }
       load_registry
       "cmd_$cmd"

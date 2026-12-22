@@ -158,7 +158,9 @@ resolved by `scripts/tiers.sh`:
 
 - `tiers.sh tools` — enabled tool ids; `host` — the default host; `order` —
   planning order; `delegates` — ids with `delegate: true` (enabled or not);
-  `runners` — review runners as `top@<name>` (never `top@session`).
+  `runners` — review runners as `top@<name>` (never `top@session`);
+  `lists` — tools, delegates and runners in one call, each line tagged
+  `tool`, `delegate` or `runner` and a tab.
 - `tiers.sh resolve <tool> <tier> [--role implement|review]` — first usable
   pin. Exit 0 ok, 2 usage or malformed, 3 no usable pin or a disabled tool.
   `execute` and `low` with no usable pin fall through to `mid` (logged

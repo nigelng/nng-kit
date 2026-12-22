@@ -2903,14 +2903,22 @@ registry_unavailable() {
 }
 
 load_registry() {
-  local dir tiers
+  local dir tiers lists tag value
   dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   tiers="$dir/tiers.sh"
   [[ -f "$tiers" ]] || registry_unavailable "$tiers"
   REG_TIERS="$tiers"
-  REG_DELEGATES=$(bash "$tiers" delegates) || registry_unavailable "$tiers"
-  REG_RUNNERS=$(bash "$tiers" runners) || registry_unavailable "$tiers"
-  REG_ENABLED=$(bash "$tiers" tools) || registry_unavailable "$tiers"
+  lists=$(bash "$tiers" lists) || registry_unavailable "$tiers"
+  REG_DELEGATES=""
+  REG_RUNNERS=""
+  REG_ENABLED=""
+  while IFS=$'\t' read -r tag value; do
+    case "$tag" in
+      delegate) REG_DELEGATES+="$value"$'\n' ;;
+      runner) REG_RUNNERS+="$value"$'\n' ;;
+      tool) REG_ENABLED+="$value"$'\n' ;;
+    esac
+  done <<<"$lists"
   lower_ascii "$REG_DELEGATES"; REG_DELEGATES_LC=$REPLY
   lower_ascii "$REG_RUNNERS"; REG_RUNNERS_LC=$REPLY
   lower_ascii "$REG_ENABLED"; REG_ENABLED_LC=$REPLY

@@ -6,6 +6,10 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2026-12-22
 
+- lifecycle 0.32.9, delegate 0.24.8: new `tiers.sh lists` prints the enabled
+  tools, delegates and review runners in one call. `plan-status.sh` uses it
+  instead of three separate calls, so `rows`, `start`, `batch`, `terminal`
+  and `review` start faster.
 - lifecycle 0.32.8, delegate 0.24.7: `plan-status.sh` starts about 25 times
   fewer processes in its test suite, so plan status checks and updates are
   faster, most of all on macOS and on plans with large tables. Rows JSON
