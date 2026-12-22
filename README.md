@@ -35,8 +35,9 @@ flowchart TB
   Router -. "free text / none" .-> S1
   Router -. "docs/brainstorms/*" .-> S2
   Router -. "plan (not-started)" .-> S3
-  Router -. "lock --gate ok<br/>or resume (in-progress/partial/failed) + lock ok" .-> S4
-  Router -. "resume (completed) + lock ok" .-> S5
+  Router -. "lock --gate ok (not-started, or<br/>resume in-progress/partial/failed)" .-> S4
+  Router -. "resume (completed), lock --gate ok" .-> S5
+  Router -. "resume: lock ok,<br/>lock --gate fails" .-> GateB
   Router -. "lock exit 3 (plan changed)<br/>or plan handed off" .-> StopL(["Hard stop (no stage runs)"])
 
   subgraph Planning["Plan & Human Gates (top-plan)"]
@@ -57,7 +58,8 @@ flowchart TB
 
   GateA -- "Stop" --> StopA(["Stop (brainstorm saved)"])
   GateB -- "Abort" --> StopB(["Stop (no code changes)"])
-  GateB -- "Continue here" --> S4
+  GateB -- "Continue here, or approve resume<br/>(in-progress/partial/failed)" --> S4
+  GateB -- "Approve resume (completed)" --> S5
   GateB -- "Fresh mid session<br/>(lock --gate)" --> S4
   GateB -- "Continue unattended<br/>(no delegate:* rows)" --> Unatt[["worktree.sh create (handoff_run)<br/>launch.sh print / headless<br/>mid worker: unattended=yes"]]
   Unatt --> S4
@@ -113,7 +115,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
-| `lifecycle` | 0.32.9 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
+| `lifecycle` | 0.32.10 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
 | `delegate` | 0.24.8 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
 | `exec-observe` | 0.8.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
 | `relay` | 0.6.1 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |

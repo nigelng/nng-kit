@@ -42,7 +42,7 @@ Read `execution.status` from YAML frontmatter, not the execution-log table. When
 
 **Fresh Gate B (`not-started` only),** before Step 0.6: `bash <exec>/plan-status.sh lock --gate <plan>`. Pass only on exit 0 **and** ISO-8601Z stdout (`YYYY-MM-DDTHH:MM:SSZ`): print as `gate_b_at`, start at Stage 4. Stderr starting `REFUSE: plan handed off` (on any `lock`/`approve` call) is a **hard stop on every route** (quote stderr verbatim; never stay at Stage 3). Any other non-pass (mismatch, missing `gate_b_sha`/`plan_sha`, exit 2, other stdout) stays at Stage 3 (show stderr; not the resume hard stop). Never hand-edit `plan_sha`/`gate_b_sha`.
 
-**Resume approval** (`in-progress`/`partial`/`failed`/`completed`), before Step 0.6 uses **Files** and any stage: `bash <exec>/plan-status.sh lock <plan>`. Exit 0 (`ok`): Gate B passed; do not re-run ideation or re-approve unchanged executed work. Exit 3: hard stop; quote stderr verbatim (handed off, body changed, or unstamped; re-approve/stamp via `/make-plan update <path>`); no stage runs and nothing is committed. Exit 2: stop, show stderr. No argument bypasses Gate B.
+**Resume approval** (started plans: `in-progress`/`partial`/`failed`/`completed`), before Step 0.6 and stages: `bash <exec>/plan-status.sh lock <plan>`. Exit 3: hard stop, no stage or commit; quote stderr verbatim (handed off, body changed, or unstamped; re-approve/stamp via `/make-plan update <path>`). Exit 2: stop, show stderr. Exit 0: Step 0.5, then `lock --gate <plan>`. On exit 0 and ISO-8601Z stdout: no ideation or re-approval of unchanged executed work; Step 0.6, then the routed stage. Else **Gate B**, noting "critique not run for this body" (unless Stage 3 ran) and, if `completed`, that work predates this approval and new or changed steps won't be implemented (they need a new plan). **Refine**'s Stages 2–3 precede Step 0.6.
 
 ## Step 0.5 - Up-front choices
 
@@ -62,7 +62,7 @@ State defaults and their effects, especially commit/push authority. Choices live
 Complete all checks before running any stage, including on resume:
 
 1. **Default branch and access.** Resolve the default with `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`; fall back to `git symbolic-ref --short refs/remotes/origin/HEAD` and strip `origin/`. Do not assume `main` or `master`. For `finish` other than `none`, `git remote get-url origin` must succeed; for `finish=pr`, `gh auth status` must also succeed. If the default cannot be established or required access is unavailable, tell the user **now** and set `finish=none`.
-2. **Baseline and ownership.** Record the HEAD SHA (`git rev-parse HEAD`), current branch, and `git status --porcelain`, including staged and untracked paths. **Conductor-owned paths** are `docs/brainstorms/**`, `docs/plans/**`, and, when resume `lock` printed `ok`, every path in that plan's Execution-map **Files** column. Every other dirty path is **foreign**. Show those paths and ask **stash / continue with `finish=none` / abort**. Stash only on explicit selection and preserve the stash; continue means preserve the files, never stage them; abort stops the run. Retain the baseline foreign-path list for execution and finishing. Later work must not retroactively authorize foreign changes.
+2. **Baseline and ownership.** Record HEAD SHA (`git rev-parse HEAD`), branch, and `git status --porcelain` (staged and untracked too). **Conductor-owned paths** are `docs/brainstorms/**`, `docs/plans/**`, and, if a started plan passes `lock --gate` or is approved at Gate B, its Execution-map **Files**. Other dirty paths are **foreign**: show them; ask **stash / continue with `finish=none` / abort**. Stash only if chosen; keep it; continue keeps the files, never staged; abort stops. Keep this foreign list through finishing; later work never authorizes them.
 3. **Existing branch history.** With `origin` and a known default, run `git fetch origin <default>` before comparing. If on a non-default branch with commits ahead of `origin/<default>`, count them: when `relax.reuseAheadBranch` is true, reuse `<branch>` without asking and report the N existing commits that will ship; otherwise ask once: **reuse `<branch>` (its N existing commits ship too) / continue with `finish=none` / abort**. Do not silently publish those commits. If the comparison fails, report it and use `finish=none`.
 
 Ownership is permission to continue, not a staging allowlist: brainstorms, secrets, foreign files, and ineligible/dropped plans remain excluded at finish. Keep baseline evidence in chat, not the locked plan body.
@@ -97,15 +97,15 @@ Skip the critique only when the plan records `Plan size: small`; record that rea
 
 ### Gate B
 
-**Hard approval gate, never skipped by arguments.** Present a short summary, not the full plan: Purpose, Scope, the Execution map table, the critique verdict and remaining items (or the small-plan skip), and the current finish choices, plus the plan path. Ask:
+**Hard approval gate, never skipped by arguments.** Summarize, don't paste, the plan: Purpose, Scope, Execution map table, critique verdict and remaining items (or small-plan skip), finish choices and plan path. Ask:
 
-- **Approve** - `not-started`: run `approve`, then offer the continue choice.
-- **Refine** - follow Stage 2 in make-plan **update** mode on the same path, then return to Stage 3 and this gate.
+- **Approve** - run `approve`; on exit 0, `not-started`: continue choice below; started: no continue choice, Step 0.6, then Stage 4 (`completed`: Stage 5, never re-run steps).
+- **Refine** - Stage 2 (make-plan **update**) on the same path, then Stage 3 and this gate.
 - **Abort** - stop; no implementation, commit, push, or other finish action.
 
-Wait for explicit approval. An approval stamp alone is not this gate. Already passed only when resume `lock` printed `ok`, or **Fresh Gate B** printed `gate_b_at`.
+Wait for explicit approval; a stamp alone is not it. Only a `lock --gate` pass skips this gate.
 
-`bash <exec>/plan-status.sh approve <plan>`. Exit 0 writes `gate_b_sha` and `gate_b_at`; never hand-edit them or `plan_sha`. Exit 3 writes nothing: quote stderr verbatim (handed off → hard stop; body changed → `/make-plan update <path>`; no `plan_sha` → **Refine** so `stamp` runs, then return). Exit 2: stop, show stderr. After exit 0, `defaults.continue` (`here|fresh|unattended`, from `tiers.sh policy`) pre-fills the choice below; skip asking only when `relax.skipChoicePrompt` is true. An `unattended` pre-check refusal stops with its reason — never fall back to `here` or `fresh`:
+`bash <exec>/plan-status.sh approve <plan>`. Exit 0 writes `gate_b_sha` and `gate_b_at`; never hand-edit them or `plan_sha`. Exit 3 writes nothing: quote stderr verbatim (handed off → hard stop; body changed → `/make-plan update <path>`; no `plan_sha` → **Refine** so `stamp` runs, then return). Exit 2: stop, show stderr. `not-started`, exit 0: `defaults.continue` (`here|fresh|unattended`, from `tiers.sh policy`) pre-fills; ask unless `relax.skipChoicePrompt`. An `unattended` pre-check refusal stops with its reason — never fall back to `here` or `fresh`:
 
 - **Continue here** - Stage 4 in this session.
 - **Continue in a fresh session** - recommended unless `Plan size: small`; on a v2 map passing `plan-status.sh rows --lint`, a `mid` session suffices for Stage 4. Print `/conduct <path> finish=<finish> plan=<keep|drop> confirm=<confirm> delegate=<d>` and stop. Starts at Stage 4 only when `lock --gate` passes.
@@ -113,7 +113,7 @@ Wait for explicit approval. An approval stamp alone is not this gate. Already pa
 
 ## Stage 4 - Execute-plan
 
-**On entry, before execution**, from **Continue here**, a passing `lock --gate`, or the resume router: if `finish` is not `none`, follow [finish.md](finish.md#branch) **Branch**. If `finish=none`, do not create a branch.
+**On entry, before execution**: if `finish` is not `none`, follow [finish.md](finish.md#branch) **Branch**. If `finish=none`, do not create a branch.
 
 `Read` [../execute-plan/SKILL.md](../execute-plan/SKILL.md) and follow it with [stage-overrides.md](stage-overrides.md#execute-plan). Do not implement in the conductor.
 

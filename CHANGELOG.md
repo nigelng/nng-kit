@@ -4,6 +4,14 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-23
+
+- lifecycle 0.32.10: `/conduct` resumes a started plan only when `lock --gate`
+  also passes, so a plan edited and re-stamped after its approval asks for
+  approval again before any stage runs (unattended workers stop instead). A
+  plan started with `/execute-plan` alone, or approved before `gate_b_sha`
+  existed, is asked for approval on its first resume.
+
 ## 2026-12-22
 
 - lifecycle 0.32.9, delegate 0.24.8: new `tiers.sh lists` prints the enabled

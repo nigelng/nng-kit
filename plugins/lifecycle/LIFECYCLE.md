@@ -51,8 +51,9 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        worker). A fresh session starts at Stage 4
                                        only when lock --gate matches; a mismatch, a
                                        missing stamp, or an unstamped plan still
-                                       requires Gate B. An executed-plan resume with
-                                       a matching plan lock already passed Gate B
+                                       requires Gate B. A started-plan resume passed
+                                       Gate B only when lock --gate matches; else
+                                       Gate B again (completed: then Stage 5 only)
   Stage 4: execute-plan              ensures feature branch first unless finish=none
   Stage 5: critique change           whole branch + working tree + untracked files;
                                        review Tasks receive a base ref and run the
@@ -432,13 +433,13 @@ delegate, so they run the copies under `skills/execute-plan/scripts/`.
 `plan-status.sh` commands the lifecycle skills use:
 
 - `lock <plan>` — stdout `ok` when `plan_sha` matches; exit 3 when the body changed or the plan has no `plan_sha` (unstamped).
-- `lock --gate <plan>` — exit 0 and print `gate_b_at` only when `gate_b_sha` equals both the frontmatter `plan_sha` and the computed hash. A mismatch, a missing stamp, or no `plan_sha` exits 3. `--gate` must be the first argument; any extra or unknown argument exits 2. `/conduct` uses this to start a fresh session at Stage 4.
+- `lock --gate <plan>` — exit 0 and print `gate_b_at` only when `gate_b_sha` equals both the frontmatter `plan_sha` and the computed hash. A mismatch, a missing stamp, or no `plan_sha` exits 3. `--gate` must be the first argument; any extra or unknown argument exits 2. `/conduct` uses this to start a fresh session at Stage 4 and to check a resume; on failure after a passing `lock`, it asks at Gate B again (unattended workers stop instead).
 - `rows <plan> claude-code [ID…]` — selects `session` and `subagent` rows, including `top`. `delegate:*` rows are skips (`out of step-scope (dispatch via delegate)`). Only v2 maps are accepted: a plan with no map or with a non-v2 map is refused, with no step-list fallback. A selected row that depends on an unfinished delegate row is reported as `blocked`, not refused. Refuses (exit 3) if a selected row's external `Review` runner belongs to a disabled tool. Exit 0 with an empty selection when only skips remain.
 - `rows --lint <plan>` — validates every scheduled row: the same row checks, plus Acceptance on non-`top` rows and Files overlap across a wave. Does not refuse for dependencies or an empty selection. Refuses (exit 3) any non-`done` row whose `Runner` (`delegate:*`) or `Review` (`top@*` other than `top@session`) belongs to a disabled tool (completed `done` rows stay valid; see [Enable or disable a tool](../../README.md#enable-or-disable-a-tool)). `/make-plan` runs it before presenting; `/critique plan` cites it.
 - `start`, `batch`, `terminal`, `review` — the status writers. `batch` takes `--done`, `--failed`, and `--skipped ID --note TEXT`. `terminal --deferred-review` forces status `partial` even when `--outcome` is `pass`, and with it only explicit `--done` IDs are marked. Auto-marking by `terminal` never overwrites a `skipped` row, never marks a `blocked` row (direct or indirect) `done` or `failed`; an explicit `--done` still applies.
 - `stamp <plan>` — writes `plan_sha` and `approved_at`, never `created_at`. Prints the body size and warns over 15,000 bytes. `/make-plan` calls it. Do not hand-edit `plan_sha`.
 - `recent <dir>` — prints the newest plan (`created_at`, then the filename date, then mtime), ignoring `*.notes.md`. Exit 3 on a tie.
-- `approve <plan>` — after a passing lock, writes `gate_b_sha` and `gate_b_at`. Only `/conduct` calls it, at Gate B Approve. Exit 3 writes nothing.
+- `approve <plan>` — after a passing lock, writes `gate_b_sha` and `gate_b_at`. Only `/conduct` calls it, at Gate B Approve, including the Gate B shown on resume. Exit 3 writes nothing.
 - `rows --runners <plan>` — prints `ID<TAB>runner` for each map row (used by unattended `/conduct` eligibility checks to reject `delegate:*` rows).
 - `handoff <plan> <run_id>` / `handoff --clear <plan> [<run_id>]` — stamps or clears top-level `handoff_run` (outside `plan_sha`) after a passing `lock --gate`; while set, `lock`, `lock --gate`, and `approve` refuse (exit 3) to block a second concurrent run.
 
