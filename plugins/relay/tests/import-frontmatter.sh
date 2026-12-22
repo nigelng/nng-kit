@@ -47,9 +47,12 @@ ISO='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 ok() { PASS=$((PASS + 1)); echo "ok $PASS - $1"; }
 not_ok() { FAIL=$((FAIL + 1)); echo "not ok - $1"; [ -z "${2:-}" ] || echo "    $2"; }
 
+# Resolved once: a `nix shell` per title made this harness mostly Nix startup.
+YQ="$(nix shell nixpkgs#yq-go -c sh -c 'command -v yq')" || { echo "cannot get yq-go from nixpkgs" >&2; exit 1; }
+
 # Parse the title line as YAML (yq-go) and print the string value.
 yaml_title() {
-  printf '%s\n' "$1" | nix shell nixpkgs#yq-go -c yq -r '.title'
+  printf '%s\n' "$1" | "$YQ" -r '.title'
 }
 
 valid_utf8_max60() { # <string>
