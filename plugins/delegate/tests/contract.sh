@@ -92,6 +92,9 @@ done
 # a CLI flag. --flag=value counts as --flag. Quoted interactive prompts are
 # dropped so prose is not read as flags.
 work=$(mktemp -d "${TMPDIR:-/tmp}/delegate-contract.XXXXXX")
+# Ignore the user's tier override (it can disable a backend); test the shipped registry.
+unset NNG_KIT_TIERS
+export XDG_CONFIG_HOME="$work/xdg-config"
 repo="$work/repo"
 mkdir -p "$repo"
 git -C "$repo" init -q
