@@ -2706,6 +2706,35 @@ run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" "$BASH" "$SCRIPT" review \
 assert_rc "review with disabled tool runner allowed for in-flight plan" 0
 assert_file_has "review marked S2 done" "$work/dis-inflight.md" "| S2 | done | review=top@devin-fusion clean |"
 
+# --- table cells and rows-json shapes ---
+cat >"$work/cells.md" <<'EOF'
+# Plan
+
+## Execution map
+
+| id | TIER | Runner | Wave | Depends On | Files | Acceptance | Model | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|	S1	| LOW | Delegate:GROK | 1 | — | `src/{a,b}.ts`, `-rf` | run x \| y \\| z | auto | MID |
+| S2 | mid | delegate:grok | 2 | S1 | `src/a.ts` | ends with \| | | |
+EOF
+run_cmd "$BASH" "$SCRIPT" rows "$work/cells.md" grok
+assert_rc "mixed-case headers and escaped pipes exit 0" 0
+assert_jq "escaped pipes stay in the cell" \
+  '.selected[0].acceptance == "run x | y \\| z" and .selected[1].acceptance == "ends with |"'
+assert_jq "files expand, may start with a dash, and union without repeats" \
+  '.selected[0].files == ["src/a.ts", "src/b.ts", "-rf"] and .files_union == ["src/a.ts", "src/b.ts", "-rf"]'
+
+for bad in '{"selected":["S1"],"skipped":[]}' '{"selected":[],"skipped":["S1"]}'; do
+  cp "$work/cells.md" "$work/cells-start.md"
+  run_cmd "$BASH" "$SCRIPT" start "$work/cells-start.md" execute-plan "$bad"
+  assert_rc "rows-json with bare ids is refused: $bad" 2
+  if cmp -s "$work/cells.md" "$work/cells-start.md"; then
+    pass "refused rows-json leaves the plan alone: $bad"
+  else
+    fail "refused rows-json leaves the plan alone: $bad"
+  fi
+done
+
 printf 'PASS/FAIL summary: %s failed\n' "$fails"
 if [[ "$fails" -ne 0 ]]; then
   exit 1

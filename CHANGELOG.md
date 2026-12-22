@@ -6,6 +6,11 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2026-12-22
 
+- lifecycle 0.32.8, delegate 0.24.7: `plan-status.sh` starts about 25 times
+  fewer processes in its test suite, so plan status checks and updates are
+  faster, most of all on macOS and on plans with large tables. Rows JSON
+  whose `selected`, `skipped` or `blocked` entries are not objects is now
+  refused with the usage message and exit 2.
 - lifecycle 0.32.7, delegate 0.24.6: Claude Code and Grok tiers move to
   Opus 5.6 and Sonnet 5.6 (`claude-opus-5-6`, `claude-sonnet-5-6`; Grok
   `-high`/`-medium` variants). Haiku stays on 5.5. Devin and agy keep

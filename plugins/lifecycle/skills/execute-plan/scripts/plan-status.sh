@@ -20,6 +20,10 @@ usage() {
   echo "       plan-status.sh handoff --clear <plan> [<run_id>]" >&2
 }
 
+# Helpers marked "sets REPLY" return their result in REPLY instead of printing
+# it. They run for every cell and line of a plan, where a $(...) each would fork
+# hundreds of times per call. Copy REPLY before calling another helper.
+
 is_blank_dash() {
   case "$1" in
     "" | "-" | "—" | "–") return 0 ;;
@@ -27,11 +31,12 @@ is_blank_dash() {
   esac
 }
 
+# Sets REPLY.
 trim_ws() {
   local s=$1
   s="${s#"${s%%[![:space:]]*}"}"
   s="${s%"${s##*[![:space:]]}"}"
-  printf '%s' "$s"
+  REPLY=$s
 }
 
 is_h2() {
@@ -43,52 +48,37 @@ is_h2() {
   esac
 }
 
+# Sets REPLY.
 h2_title() {
-  local line=$1
-  case "$line" in
-    '###'*) printf '' ;;
-    '## '*)
-      line=${line#'## '}
-      printf '%s' "$(trim_ws "$line")"
-      ;;
-    '##	'*)
-      line=${line#'##	'}
-      printf '%s' "$(trim_ws "$line")"
-      ;;
-    *) printf '' ;;
+  case "$1" in
+    '###'*) REPLY="" ;;
+    '## '* | '##	'*) trim_ws "${1#'##'}" ;;
+    *) REPLY="" ;;
   esac
 }
 
 # Split a markdown table row on unescaped |. Sets global CELLS.
 split_row() {
-  local line=$1 buf="" i c n nxt
+  local line=$1 buf="" part
   line=${line%$'\r'}
-  line="$(trim_ws "$line")"
+  trim_ws "$line"
+  line=$REPLY
   if [[ "$line" == "|"* ]]; then line=${line#"|"}; fi
   if [[ "$line" == *"|" ]]; then line=${line%"|"}; fi
   CELLS=()
-  buf=""
-  n=${#line}
-  for ((i = 0; i < n; i++)); do
-    c=${line:i:1}
-    if [[ "$c" == '\' ]]; then
-      nxt=${line:i+1:1}
-      if [[ "$nxt" == "|" ]]; then
-        buf+="|"
-        i=$((i + 1))
-        continue
-      fi
-      buf+="$c"
+  while [[ "$line" == *"|"* ]]; do
+    part=${line%%"|"*}
+    line=${line#*"|"}
+    if [[ "$part" == *\\ ]]; then
+      buf+="${part%?}|"
       continue
     fi
-    if [[ "$c" == "|" ]]; then
-      CELLS+=("$(trim_ws "$buf")")
-      buf=""
-      continue
-    fi
-    buf+="$c"
+    trim_ws "$buf$part"
+    CELLS+=("$REPLY")
+    buf=""
   done
-  CELLS+=("$(trim_ws "$buf")")
+  trim_ws "$buf$line"
+  CELLS+=("$REPLY")
 }
 
 is_separator_line() {
@@ -105,21 +95,26 @@ is_separator_line() {
   [[ -z "$t" ]]
 }
 
+# Sets REPLY to a cell of the current row, or "" when the column is absent.
 cell_at() {
-  local idx=$1
-  if [[ "$idx" -lt 0 ]]; then
-    printf ''
-    return
+  if [[ "$1" -lt 0 || "$1" -ge ${#CELLS[@]} ]]; then
+    REPLY=""
+  else
+    REPLY=${CELLS[$1]}
   fi
-  if [[ "$idx" -ge ${#CELLS[@]} ]]; then
-    printf ''
-    return
-  fi
-  printf '%s' "${CELLS[$idx]}"
 }
 
+# Sets REPLY. Bash 3.2 has no ${s,,}, and tr would cost two forks per call.
 lower_ascii() {
-  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+  local s=$1
+  if [[ "$s" == *[[:upper:]]* ]]; then
+    s=${s//A/a} s=${s//B/b} s=${s//C/c} s=${s//D/d} s=${s//E/e} s=${s//F/f}
+    s=${s//G/g} s=${s//H/h} s=${s//I/i} s=${s//J/j} s=${s//K/k} s=${s//L/l}
+    s=${s//M/m} s=${s//N/n} s=${s//O/o} s=${s//P/p} s=${s//Q/q} s=${s//R/r}
+    s=${s//S/s} s=${s//T/t} s=${s//U/u} s=${s//V/v} s=${s//W/w} s=${s//X/x}
+    s=${s//Y/y} s=${s//Z/z}
+  fi
+  REPLY=$s
 }
 
 # Exact membership in a newline-separated list. Empty needle never matches.
@@ -132,73 +127,53 @@ in_list() {
   return 1
 }
 
+# Sets REPLY.
 norm_tier() {
-  local t
-  t=$(lower_ascii "$1")
-  case "$t" in
-    "-" | "—" | "–") printf 'UNSCHED' ;;
-    "") printf 'INVALID' ;;
-    top | execute | mid | low) printf '%s' "$t" ;;
-    *) printf 'INVALID' ;;
+  lower_ascii "$1"
+  case "$REPLY" in
+    "-" | "—" | "–") REPLY=UNSCHED ;;
+    top | execute | mid | low) ;;
+    *) REPLY=INVALID ;;
   esac
 }
 
+# Sets REPLY.
 norm_runner() {
-  local raw=$1 tier=$2 r id
+  local raw=$1 tier=$2
   if is_blank_dash "$raw"; then
     if [[ "$tier" == top ]]; then
-      printf 'session'
+      REPLY=session
     else
-      printf 'subagent'
+      REPLY=subagent
     fi
     return
   fi
-  r=$(lower_ascii "$raw")
-  case "$r" in
-    session | subagent)
-      printf '%s' "$r"
-      ;;
-    delegate:*)
-      id=${r#delegate:}
-      if in_list "$id" "$REG_DELEGATES_LC"; then
-        printf '%s' "$r"
-      else
-        printf 'INVALID'
-      fi
-      ;;
-    *) printf 'INVALID' ;;
+  lower_ascii "$raw"
+  case "$REPLY" in
+    session | subagent) ;;
+    delegate:*) in_list "${REPLY#delegate:}" "$REG_DELEGATES_LC" || REPLY=INVALID ;;
+    *) REPLY=INVALID ;;
   esac
 }
 
+# Sets REPLY.
 norm_review() {
-  local r
   if is_blank_dash "$1"; then
-    printf 'mid'
+    REPLY=mid
     return
   fi
-  r=$(lower_ascii "$1")
-  case "$r" in
-    top@session | mid | none)
-      printf '%s' "$r"
-      ;;
-    *)
-      if in_list "$r" "$REG_RUNNERS_LC"; then
-        printf '%s' "$r"
-      else
-        printf 'INVALID'
-      fi
-      ;;
+  lower_ascii "$1"
+  case "$REPLY" in
+    top@session | mid | none) ;;
+    *) in_list "$REPLY" "$REG_RUNNERS_LC" || REPLY=INVALID ;;
   esac
 }
 
+# Sets REPLY.
 clean_text() {
-  local s=$1
-  s=${s//\`/}
-  s=$(trim_ws "$s")
-  if is_blank_dash "$s"; then
-    printf ''
-  else
-    printf '%s' "$s"
+  trim_ws "${1//\`/}"
+  if is_blank_dash "$REPLY"; then
+    REPLY=""
   fi
 }
 
@@ -218,11 +193,11 @@ has_nested_braces() {
   return 1
 }
 
-# One non-nested brace level. Nested braces stay literal.
+# One non-nested brace level. Nested braces stay literal. Appends to REPLY.
 expand_braces() {
   local s=$1
   if has_nested_braces "$s"; then
-    printf '%s\n' "$s"
+    REPLY+="$s"$'\n'
     return
   fi
   local n=${#s} i c open=-1 mid pre post alt oldifs
@@ -250,12 +225,13 @@ expand_braces() {
       open=-1
     fi
   done
-  printf '%s\n' "$s"
+  REPLY+="$s"$'\n'
 }
 
-# Backticked tokens, each brace-expanded, one path per line.
+# Backticked tokens, each brace-expanded, one path per line. Sets REPLY.
 extract_files() {
   local cell=$1 rest tok tick
+  REPLY=""
   if is_blank_dash "$cell"; then
     return
   fi
@@ -269,46 +245,25 @@ extract_files() {
     [[ -n "$tok" ]] || continue
     expand_braces "$tok"
   done
+  REPLY=${REPLY%$'\n'}
 }
 
+# Comma-separated IDs, one per line. Sets REPLY.
 parse_depends() {
-  local cell=$1 p
+  local cell=$1 p out=""
   local -a parts=()
+  REPLY=""
   if is_blank_dash "$cell"; then
     return
   fi
   IFS=, read -r -a parts <<< "$cell" || true
   for p in ${parts[@]+"${parts[@]}"}; do
-    p=$(trim_ws "$p")
-    if is_blank_dash "$p"; then
-      continue
+    trim_ws "$p"
+    if ! is_blank_dash "$REPLY"; then
+      out+="$REPLY"$'\n'
     fi
-    printf '%s\n' "$p"
   done
-}
-
-lines_to_json() {
-  local out='[' first=1 line enc
-  while IFS= read -r line; do
-    [[ -n "$line" ]] || continue
-    enc=$(jq -Rn --arg s "$line" '$s')
-    if [[ $first -eq 1 ]]; then
-      first=0
-    else
-      out+=','
-    fi
-    out+="$enc"
-  done
-  if [[ $first -eq 1 ]]; then
-    printf '[]'
-  else
-    printf '%s]' "$out"
-  fi
-}
-
-blob_to_json() {
-  local blob=$1
-  printf '%s\n' "$blob" | lines_to_json
+  REPLY=${out%$'\n'}
 }
 
 refuse() {
@@ -316,16 +271,12 @@ refuse() {
 }
 
 skip_row() {
-  local id=$1 note=$2 obj
-  obj=$(jq -n -c --arg id "$id" --arg note "$note" '{id:$id,note:$note}')
-  SKIPPED_JSON=$(jq -n -c --argjson arr "$SKIPPED_JSON" --argjson obj "$obj" '$arr + [$obj]')
+  SKIPPED+=("$1" "$2")
 }
 
 block_row() {
-  local id=$1 on=$2 obj
-  obj=$(jq -n -c --arg id "$id" --arg on "$on" '{id:$id,on:$on}')
-  BLOCKED_JSON=$(jq -n -c --argjson arr "$BLOCKED_JSON" --argjson obj "$obj" '$arr + [$obj]')
-  BLOCKED_SET+="${id}"$'\n'
+  BLOCKED+=("$1" "$2")
+  BLOCKED_SET+="$1"$'\n'
 }
 
 is_blocked() {
@@ -335,46 +286,55 @@ is_blocked() {
   return 1
 }
 
-header_index() {
-  local name=$1 i h
-  for ((i = 0; i < ${#CELLS[@]}; i++)); do
-    h=$(lower_ascii "$(trim_ws "${CELLS[$i]}")")
-    if [[ "$h" == "$name" ]]; then
-      printf '%s' "$i"
-      return
-    fi
+# Lowercase the current row into HEADER for header_index.
+read_header() {
+  local cell
+  HEADER=()
+  for cell in "${CELLS[@]}"; do
+    lower_ascii "$cell"
+    HEADER+=("$REPLY")
   done
-  printf '%s' "-1"
+}
+
+# Sets REPLY to the column named $1, or -1.
+header_index() {
+  for ((REPLY = 0; REPLY < ${#HEADER[@]}; REPLY++)); do
+    [[ "${HEADER[$REPLY]}" != "$1" ]] || return 0
+  done
+  REPLY=-1
 }
 
 parse_header() {
   NCOLS=${#CELLS[@]}
-  COL_ID=$(header_index "id")
-  COL_TIER=$(header_index "tier")
-  COL_RUNNER=$(header_index "runner")
-  COL_WAVE=$(header_index "wave")
-  COL_DEP=$(header_index "depends on")
-  COL_FILES=$(header_index "files")
-  COL_ACC=$(header_index "acceptance")
-  COL_MODEL=$(header_index "model")
-  COL_REVIEW=$(header_index "review")
+  read_header
+  header_index "id"; COL_ID=$REPLY
+  header_index "tier"; COL_TIER=$REPLY
+  header_index "runner"; COL_RUNNER=$REPLY
+  header_index "wave"; COL_WAVE=$REPLY
+  header_index "depends on"; COL_DEP=$REPLY
+  header_index "files"; COL_FILES=$REPLY
+  header_index "acceptance"; COL_ACC=$REPLY
+  header_index "model"; COL_MODEL=$REPLY
+  header_index "review"; COL_REVIEW=$REPLY
 }
 
 add_parsed_row() {
-  local id tier_raw tier runner_raw runner wave dep_cell files_cell acc_cell model_cell review_raw
-  local dep_blob files_blob
-  id=$(cell_at "$COL_ID")
-  id=$(trim_ws "$id")
+  local id tier_raw tier files_cell
+  cell_at "$COL_ID"
+  id=$REPLY
   if [[ -z "$id" ]]; then
     id='?'
   fi
-  tier_raw=$(cell_at "$COL_TIER")
-  tier=$(norm_tier "$tier_raw")
+  cell_at "$COL_TIER"
+  tier_raw=$REPLY
+  norm_tier "$tier_raw"
+  tier=$REPLY
   ROW_ID[$ROW_N]=$id
   ROW_TIER_RAW[$ROW_N]=$tier_raw
   ROW_BAD[$ROW_N]=0
-  files_cell=$(cell_at "$COL_FILES")
-  ROW_FILES_RAW[$ROW_N]=$(trim_ws "$files_cell")
+  cell_at "$COL_FILES"
+  files_cell=$REPLY
+  ROW_FILES_RAW[$ROW_N]=$files_cell
   if [[ "$tier" == UNSCHED ]]; then
     ROW_UNSCHED[$ROW_N]=1
     ROW_TIER[$ROW_N]=""
@@ -389,40 +349,34 @@ add_parsed_row() {
     return
   fi
   ROW_UNSCHED[$ROW_N]=0
-  if [[ "$tier" == INVALID ]]; then
-    ROW_TIER[$ROW_N]=INVALID
-  else
-    ROW_TIER[$ROW_N]=$tier
+  ROW_TIER[$ROW_N]=$tier
+  cell_at "$COL_RUNNER"
+  norm_runner "$REPLY" "$tier"
+  ROW_RUNNER[$ROW_N]=$REPLY
+  cell_at "$COL_WAVE"
+  if is_blank_dash "$REPLY"; then
+    REPLY=""
   fi
-  runner_raw=$(cell_at "$COL_RUNNER")
-  if [[ "$tier" == INVALID ]]; then
-    runner=$(norm_runner "$runner_raw" "execute")
-  else
-    runner=$(norm_runner "$runner_raw" "$tier")
-  fi
-  ROW_RUNNER[$ROW_N]=$runner
-  wave=$(cell_at "$COL_WAVE")
-  wave=$(trim_ws "$wave")
-  if is_blank_dash "$wave"; then
-    wave=""
-  fi
-  ROW_WAVE[$ROW_N]=$wave
-  dep_cell=$(cell_at "$COL_DEP")
-  dep_blob=$(parse_depends "$dep_cell" || true)
-  ROW_DEP[$ROW_N]=$dep_blob
-  files_blob=$(extract_files "$files_cell" || true)
-  ROW_FILES[$ROW_N]=$files_blob
-  acc_cell=$(cell_at "$COL_ACC")
-  ROW_ACC[$ROW_N]=$(clean_text "$acc_cell")
-  model_cell=$(cell_at "$COL_MODEL")
-  ROW_MODEL[$ROW_N]=$(clean_text "$model_cell")
-  review_raw=$(cell_at "$COL_REVIEW")
-  ROW_REVIEW[$ROW_N]=$(norm_review "$review_raw")
+  ROW_WAVE[$ROW_N]=$REPLY
+  cell_at "$COL_DEP"
+  parse_depends "$REPLY"
+  ROW_DEP[$ROW_N]=$REPLY
+  extract_files "$files_cell"
+  ROW_FILES[$ROW_N]=$REPLY
+  cell_at "$COL_ACC"
+  clean_text "$REPLY"
+  ROW_ACC[$ROW_N]=$REPLY
+  cell_at "$COL_MODEL"
+  clean_text "$REPLY"
+  ROW_MODEL[$ROW_N]=$REPLY
+  cell_at "$COL_REVIEW"
+  norm_review "$REPLY"
+  ROW_REVIEW[$ROW_N]=$REPLY
   ROW_N=$((ROW_N + 1))
 }
 
 parse_map() {
-  local file=$1 line title in=0 intable=0 saw=0 bad_id
+  local file=$1 line in=0 intable=0 saw=0 bad_id
   MAP_BAD=0
   in=0
   intable=0
@@ -441,8 +395,8 @@ parse_map() {
     line=${line%$'\r'}
     if [[ $in -eq 0 ]]; then
       if is_h2 "$line"; then
-        title=$(h2_title "$line")
-        if [[ "$title" == "Execution map" ]]; then
+        h2_title "$line"
+        if [[ "$REPLY" == "Execution map" ]]; then
           in=1
         fi
       fi
@@ -481,7 +435,7 @@ parse_map() {
     split_row "$line"
     if [[ ${#CELLS[@]} -ne $NCOLS ]]; then
       if [[ $COL_ID -ge 0 && $COL_ID -lt ${#CELLS[@]} ]]; then
-        bad_id=$(trim_ws "${CELLS[$COL_ID]}")
+        bad_id=${CELLS[$COL_ID]}
       else
         bad_id='?'
       fi
@@ -548,15 +502,15 @@ frontmatter_top_key() {
 }
 
 parse_done() {
-  local file=$1 line title in=0 intable=0
+  local file=$1 line in=0 intable=0
   local id_col=-1 st_col=-1 id st
   DONE_SET=$'\n'
   while IFS= read -r line || [[ -n "$line" ]]; do
     line=${line%$'\r'}
     if [[ $in -eq 0 ]]; then
       if is_h2 "$line"; then
-        title=$(h2_title "$line")
-        if [[ "$title" == "Execution log" ]]; then
+        h2_title "$line"
+        if [[ "$REPLY" == "Execution log" ]]; then
           in=1
         fi
       fi
@@ -574,8 +528,9 @@ parse_done() {
         continue
       fi
       split_row "$line"
-      id_col=$(header_index "id")
-      st_col=$(header_index "status")
+      read_header
+      header_index "id"; id_col=$REPLY
+      header_index "status"; st_col=$REPLY
       intable=1
       continue
     fi
@@ -593,8 +548,8 @@ parse_done() {
     if [[ $id_col -ge ${#CELLS[@]} || $st_col -ge ${#CELLS[@]} ]]; then
       continue
     fi
-    id=$(trim_ws "${CELLS[$id_col]}")
-    st=$(trim_ws "${CELLS[$st_col]}")
+    id=${CELLS[$id_col]}
+    st=${CELLS[$st_col]}
     if [[ "$st" == done && -n "$id" ]]; then
       DONE_SET+="${id}"$'\n'
     fi
@@ -684,12 +639,15 @@ cmd_lock() {
       exit 3
     fi
     have=$(plan_sha "$plan")
-    have=$(lower_ascii "$have")
+    lower_ascii "$have"
+    have=$REPLY
     have=${have//[[:space:]]/}
-    want=$(lower_ascii "$key")
+    lower_ascii "$key"
+    want=$REPLY
     gsha=$(frontmatter_top_key "$plan" gate_b_sha)
     gat=$(frontmatter_top_key "$plan" gate_b_at)
-    gsha=$(lower_ascii "$gsha")
+    lower_ascii "$gsha"
+    gsha=$REPLY
     if [[ -n "$gsha" && "$gsha" == "$want" && "$gsha" == "$have" && -n "$gat" ]]; then
       printf '%s\n' "$gat"
       exit 0
@@ -701,9 +659,11 @@ cmd_lock() {
     exit 3
   fi
   have=$(plan_sha "$plan")
-  have=$(lower_ascii "$have")
+  lower_ascii "$have"
+  have=$REPLY
   have=${have//[[:space:]]/}
-  want=$(lower_ascii "$key")
+  lower_ascii "$key"
+  want=$REPLY
   if [[ "$have" == "$want" ]]; then
     printf '%s\n' ok
     exit 0
@@ -749,7 +709,8 @@ check_review_batches() {
 }
 
 is_tier_alias() {
-  case "$(lower_ascii "$1")" in
+  lower_ascii "$1"
+  case "$REPLY" in
     opus | auto | sonnet | haiku) return 0 ;;
     *) return 1 ;;
   esac
@@ -1020,76 +981,55 @@ check_overlap_all() {
   done
 }
 
-tier_rank() {
-  case "$1" in
-    low) printf '1' ;;
-    execute) printf '2' ;;
-    mid) printf '3' ;;
-    *) printf '0' ;;
-  esac
-}
-
 emit_json() {
-  local si id tier wave acc model review dep_json files_json obj
-  local best=0 rank name launch="" router_ok=1 file seen union_json='[]'
+  local si tier model best=0 rank launch="" router=true
+  local -a args=()
   if [[ ${#SEL[@]} -eq 0 ]]; then
-    router_ok=0
+    router=false
   fi
-  SELECTED_JSON='[]'
   for si in ${SEL[@]+"${SEL[@]}"}; do
-    id=${ROW_ID[$si]}
     tier=${ROW_TIER[$si]}
-    wave=${ROW_WAVE[$si]}
-    acc=${ROW_ACC[$si]}
     model=${ROW_MODEL[$si]}
-    review=${ROW_REVIEW[$si]}
-    dep_json=$(blob_to_json "${ROW_DEP[$si]}")
-    files_json=$(blob_to_json "${ROW_FILES[$si]}")
-    obj=$(jq -n -c \
-      --arg id "$id" \
-      --arg tier "$tier" \
-      --arg wave "$wave" \
-      --argjson depends "$dep_json" \
-      --argjson files "$files_json" \
-      --arg acceptance "$acc" \
-      --arg model "$model" \
-      --arg review "$review" \
-      '{id:$id,tier:$tier,wave:$wave,depends:$depends,files:$files,acceptance:$acceptance,model:$model,review:$review}')
-    SELECTED_JSON=$(jq -n -c --argjson arr "$SELECTED_JSON" --argjson obj "$obj" '$arr + [$obj]')
-    rank=$(tier_rank "$tier")
+    args+=("${ROW_ID[$si]}" "$tier" "${ROW_WAVE[$si]}" "${ROW_DEP[$si]}" "${ROW_FILES[$si]}"
+      "${ROW_ACC[$si]}" "$model" "${ROW_REVIEW[$si]}")
+    case "$tier" in
+      low) rank=1 ;;
+      execute) rank=2 ;;
+      mid) rank=3 ;;
+      *) rank=0 ;;
+    esac
     if [[ "$rank" -gt $best ]]; then
       best=$rank
       launch=$tier
     fi
     if [[ "$BACKEND" != grok || "$tier" != low ]]; then
-      router_ok=0
+      router=false
     elif [[ "$model" != auto && "$model" != "auto(router)" ]]; then
-      router_ok=0
+      router=false
     fi
-    while IFS= read -r file; do
-      [[ -n "$file" ]] || continue
-      seen=$'\n'"$UNION_SET"$'\n'
-      case "$seen" in
-        *$'\n'"$file"$'\n'*) continue ;;
-      esac
-      UNION_SET+="${file}"$'\n'
-      union_json=$(jq -n -c --argjson arr "$union_json" --arg f "$file" '$arr + [$f]')
-    done <<< "${ROW_FILES[$si]}"
   done
-  if [[ $router_ok -eq 1 ]]; then
-    router_json=true
-  else
-    router_json=false
-  fi
+  # Positional args: 8 per selected row, then 2 per skipped, then 2 per blocked.
   jq -n \
-    --arg map v2 \
     --arg launch_tier "$launch" \
-    --argjson router "$router_json" \
-    --argjson selected "$SELECTED_JSON" \
-    --argjson skipped "$SKIPPED_JSON" \
-    --argjson blocked "${BLOCKED_JSON:-[]}" \
-    --argjson files_union "$union_json" \
-    '{map:$map,launch_tier:$launch_tier,router:$router,selected:$selected,skipped:$skipped,blocked:$blocked,files_union:$files_union}'
+    --argjson router "$router" \
+    --argjson sel_end "${#args[@]}" \
+    --argjson skip_end "$((${#args[@]} + ${#SKIPPED[@]}))" \
+    '
+    def rows(n): [range(0; length; n) as $i | .[$i:$i + n]];
+    def lines: split("\n") | map(select(length > 0));
+    $ARGS.positional as $a
+    | ($a[:$sel_end] | rows(8) | map({id: .[0], tier: .[1], wave: .[2], depends: (.[3] | lines),
+        files: (.[4] | lines), acceptance: .[5], model: .[6], review: .[7]})) as $selected
+    | {
+        map: "v2",
+        launch_tier: $launch_tier,
+        router: $router,
+        selected: $selected,
+        skipped: ($a[$sel_end:$skip_end] | rows(2) | map({id: .[0], note: .[1]})),
+        blocked: ($a[$skip_end:] | rows(2) | map({id: .[0], on: .[1]})),
+        files_union: (reduce $selected[].files[] as $f ([]; if any(.[]; . == $f) then . else . + [$f] end))
+      }' \
+    --args -- ${args[@]+"${args[@]}"} ${SKIPPED[@]+"${SKIPPED[@]}"} ${BLOCKED[@]+"${BLOCKED[@]}"}
 }
 
 print_refuses() {
@@ -1116,10 +1056,9 @@ reset_row_state() {
   ROW_REVIEW=()
   ROW_UNSCHED=()
   ROW_BAD=()
-  SKIPPED_JSON='[]'
-  BLOCKED_JSON='[]'
+  SKIPPED=()
+  BLOCKED=()
   BLOCKED_SET=$'\n'
-  UNION_SET=""
   DONE_SET=$'\n'
 }
 
@@ -1346,21 +1285,23 @@ single_line() {
   printf '%s' "$s"
 }
 
+# Sets REPLY.
 yaml_quote() {
   local s=$1
   s=${s//$'\r'/}
   s=${s//$'\n'/ }
   s=${s//\\/\\\\}
   s=${s//\"/\\\"}
-  printf '"%s"' "$s"
+  REPLY="\"$s\""
 }
 
+# Sets REPLY.
 escape_cell() {
   local s=$1
   s=${s//$'\r'/}
   s=${s//$'\n'/ }
   s=${s//|/\\|}
-  printf '%s' "$s"
+  REPLY=$s
 }
 
 normalize_resolved() {
@@ -1385,10 +1326,12 @@ model_list_ok() {
   while [[ "$rest" == *","* ]]; do
     part=${rest%%,*}
     rest=${rest#*,}
-    part=$(trim_ws "$part")
+    trim_ws "$part"
+    part=$REPLY
     slug_ok "$part" || return 1
   done
-  part=$(trim_ws "$rest")
+  trim_ws "$rest"
+  part=$REPLY
   slug_ok "$part"
 }
 
@@ -1409,29 +1352,33 @@ load_rows_json() {
   else
     ROWS_JSON=$spec
   fi
-  if ! jq -e 'type == "object" and (.selected | type == "array") and (.skipped | type == "array")' \
-    >/dev/null <<<"$ROWS_JSON"; then
-    echo "usage: plan-status.sh: rows-json must be a file or a JSON object with selected and skipped" >&2
-    exit 2
-  fi
   SEL_IDS=()
   SKIP_IDS=()
   SKIP_NOTES=()
   BLOCKED_IDS=""
-  local id obj note
-  while IFS= read -r id; do
-    [[ -n "$id" ]] || continue
-    SEL_IDS+=("$id")
-  done < <(jq -r '.selected[]? | .id // empty' <<<"$ROWS_JSON")
-  BLOCKED_IDS=$(jq -r '.blocked[]? | .id // empty' <<<"$ROWS_JSON")
-  while IFS= read -r obj; do
-    [[ -n "$obj" ]] || continue
-    id=$(jq -r '.id // empty' <<<"$obj")
-    [[ -n "$id" ]] || continue
-    note=$(jq -r '.note // ""' <<<"$obj")
-    SKIP_IDS+=("$id")
-    SKIP_NOTES+=("$note")
-  done < <(jq -c '.skipped[]?' <<<"$ROWS_JSON")
+  # One line per value, tagged by its first letter; "ok" comes first when the
+  # shape is right. Notes become one table cell, so their newlines are spaces.
+  local parsed line
+  parsed=$(jq -r '
+    def one_line: tostring | sub("\n+$"; "") | split("\r") | join("") | split("\n") | join(" ");
+    if type == "object" and (.selected | type == "array") and (.skipped | type == "array") then
+      "ok",
+      (.selected[] | .id // empty | tostring | split("\n")[] | "s" + .),
+      (.blocked[]? | .id // empty | tostring | split("\n")[] | "b" + .),
+      (.skipped[] | (.id // empty | one_line | select(length > 0)) as $id | "k" + $id, "n" + (.note // "" | one_line))
+    else empty end' <<<"$ROWS_JSON") || parsed=""
+  if [[ "$parsed" != ok* ]]; then
+    echo "usage: plan-status.sh: rows-json must be a file or a JSON object with selected and skipped" >&2
+    exit 2
+  fi
+  while IFS= read -r line; do
+    case "$line" in
+      s?*) SEL_IDS+=("${line#s}") ;;
+      b*) BLOCKED_IDS+="${line#b}"$'\n' ;;
+      k*) SKIP_IDS+=("${line#k}") ;;
+      n*) SKIP_NOTES+=("${line#n}") ;;
+    esac
+  done <<<"$parsed"
 }
 
 read_plan_lines() {
@@ -1444,7 +1391,7 @@ read_plan_lines() {
 
 # Frontmatter started_at / runs, plus the existing log's ### Run history.
 extract_plan_state() {
-  local i j line val title
+  local i j line val
   local n=${#LINES[@]}
   HAS_FM=0
   FM_CLOSE=-1
@@ -1496,7 +1443,8 @@ extract_plan_state() {
         continue
       fi
       if [[ $line =~ ^[[:space:]]+started_at:[[:space:]]*(.*)$ ]]; then
-        val=$(unquote_scalar "${BASH_REMATCH[1]}")
+        unquote_scalar "${BASH_REMATCH[1]}"
+        val=$REPLY
         case "$val" in
           "" | null | "~" | "''") ;;
           *)
@@ -1505,7 +1453,8 @@ extract_plan_state() {
             ;;
         esac
       elif [[ $line =~ ^[[:space:]]+completed_at:[[:space:]]*(.*)$ ]]; then
-        val=$(unquote_scalar "${BASH_REMATCH[1]}")
+        unquote_scalar "${BASH_REMATCH[1]}"
+        val=$REPLY
         case "$val" in
           "" | null | "~" | "''") ;;
           *)
@@ -1521,8 +1470,8 @@ extract_plan_state() {
     body_start=$((FM_CLOSE + 1))
   fi
   for ((i = body_start; i < n; i++)); do
-    title=$(h2_title "${LINES[$i]}")
-    if [[ "$title" == "Execution log" ]]; then
+    h2_title "${LINES[$i]}"
+    if [[ "$REPLY" == "Execution log" ]]; then
       LOG_S=$i
       LOG_E=$n
       for ((j = i + 1; j < n; j++)); do
@@ -1594,7 +1543,7 @@ load_map_ids() {
 }
 
 parse_log_state() {
-  local file=$1 line title in=0 intable=0
+  local file=$1 line in=0 intable=0
   local id_col=-1 st_col=-1 note_col=-1 id st note
   OLD_N=0
   OLD_ID=()
@@ -1604,8 +1553,8 @@ parse_log_state() {
     line=${line%$'\r'}
     if [[ $in -eq 0 ]]; then
       if is_h2 "$line"; then
-        title=$(h2_title "$line")
-        if [[ "$title" == "Execution log" ]]; then
+        h2_title "$line"
+        if [[ "$REPLY" == "Execution log" ]]; then
           in=1
         fi
       fi
@@ -1623,9 +1572,10 @@ parse_log_state() {
         continue
       fi
       split_row "$line"
-      id_col=$(header_index "id")
-      st_col=$(header_index "status")
-      note_col=$(header_index "notes")
+      read_header
+      header_index "id"; id_col=$REPLY
+      header_index "status"; st_col=$REPLY
+      header_index "notes"; note_col=$REPLY
       intable=1
       continue
     fi
@@ -1643,11 +1593,11 @@ parse_log_state() {
     if [[ $id_col -ge ${#CELLS[@]} || $st_col -ge ${#CELLS[@]} ]]; then
       continue
     fi
-    id=$(trim_ws "${CELLS[$id_col]}")
-    st=$(trim_ws "${CELLS[$st_col]}")
+    id=${CELLS[$id_col]}
+    st=${CELLS[$st_col]}
     note=""
     if [[ $note_col -ge 0 && $note_col -lt ${#CELLS[@]} ]]; then
-      note=$(trim_ws "${CELLS[$note_col]}")
+      note=${CELLS[$note_col]}
     fi
     if [[ -z "$id" ]]; then
       continue
@@ -1657,28 +1607,6 @@ parse_log_state() {
     OLD_NOTE[$OLD_N]=$note
     OLD_N=$((OLD_N + 1))
   done <"$file"
-}
-
-old_status_of() {
-  local id=$1 i
-  for ((i = 0; i < OLD_N; i++)); do
-    if [[ ${OLD_ID[$i]} == "$id" ]]; then
-      printf '%s' "${OLD_ST[$i]}"
-      return
-    fi
-  done
-  printf ''
-}
-
-old_note_of() {
-  local id=$1 i
-  for ((i = 0; i < OLD_N; i++)); do
-    if [[ ${OLD_ID[$i]} == "$id" ]]; then
-      printf '%s' "${OLD_NOTE[$i]}"
-      return
-    fi
-  done
-  printf ''
 }
 
 map_has() {
@@ -1701,11 +1629,14 @@ require_known() {
   done
 }
 
+# Sets REPLY.
 unquote_scalar() {
   local val
-  val=$(trim_ws "$1")
+  trim_ws "$1"
+  val=$REPLY
   val=${val%%[[:space:]]#*}
-  val=$(trim_ws "$val")
+  trim_ws "$val"
+  val=$REPLY
   if [[ $val == \"*\" ]]; then
     val=${val#\"}
     val=${val%\"}
@@ -1713,22 +1644,27 @@ unquote_scalar() {
     val=${val#\'}
     val=${val%\'}
   fi
-  printf '%s' "$val"
+  REPLY=$val
 }
 
 init_new_from_old() {
-  local i oldst oldnote
+  local i j st note
   NEW_ST=()
   NEW_NOTE=()
   for ((i = 0; i < ${#MAP_IDS[@]}; i++)); do
-    oldst=$(old_status_of "${MAP_IDS[$i]}")
-    oldnote=$(old_note_of "${MAP_IDS[$i]}")
-    if [[ -z "$oldst" ]]; then
-      oldst=pending
-      oldnote=""
-    fi
-    NEW_ST+=("$oldst")
-    NEW_NOTE+=("$oldnote")
+    st=pending
+    note=""
+    for ((j = 0; j < OLD_N; j++)); do
+      if [[ ${OLD_ID[$j]} == "${MAP_IDS[$i]}" ]]; then
+        if [[ -n ${OLD_ST[$j]} ]]; then
+          st=${OLD_ST[$j]}
+          note=${OLD_NOTE[$j]}
+        fi
+        break
+      fi
+    done
+    NEW_ST+=("$st")
+    NEW_NOTE+=("$note")
   done
 }
 
@@ -1918,10 +1854,13 @@ emit_exec_block() {
   emit_line "  steps_done: $done_n"
   emit_line "  steps_total: $total"
   emit_line "  last_skill: $skill"
-  emit_line "  started_at: $(yaml_quote "$started")"
-  emit_line "  updated_at: $(yaml_quote "$updated")"
+  yaml_quote "$started"
+  emit_line "  started_at: $REPLY"
+  yaml_quote "$updated"
+  emit_line "  updated_at: $REPLY"
   if [[ -n "$completed" ]]; then
-    emit_line "  completed_at: $(yaml_quote "$completed")"
+    yaml_quote "$completed"
+    emit_line "  completed_at: $REPLY"
   else
     emit_line "  completed_at: null"
   fi
@@ -1951,11 +1890,16 @@ emit_exec_block() {
   fi
   emit_line "    - skill: $RUN_SKILL"
   emit_line "      backend: $RUN_BACKEND"
-  emit_line "      model_requested: $(yaml_quote "$RUN_REQUESTED")"
-  emit_line "      model_resolved: $(yaml_quote "$RUN_RESOLVED")"
-  emit_line "      effort: $(yaml_quote "$RUN_EFFORT")"
-  emit_line "      started_at: $(yaml_quote "$RUN_STARTED")"
-  emit_line "      ended_at: $(yaml_quote "$updated")"
+  yaml_quote "$RUN_REQUESTED"
+  emit_line "      model_requested: $REPLY"
+  yaml_quote "$RUN_RESOLVED"
+  emit_line "      model_resolved: $REPLY"
+  yaml_quote "$RUN_EFFORT"
+  emit_line "      effort: $REPLY"
+  yaml_quote "$RUN_STARTED"
+  emit_line "      started_at: $REPLY"
+  yaml_quote "$updated"
+  emit_line "      ended_at: $REPLY"
   emit_line "      tokens_in: $RUN_TOKENS_IN"
   emit_line "      tokens_cached: $RUN_TOKENS_CACHED"
   emit_line "      tokens_out: $RUN_TOKENS_OUT"
@@ -1964,7 +1908,8 @@ emit_exec_block() {
   if [[ "$RUN_FALLBACK" == null ]]; then
     emit_line "      fallback: null"
   else
-    emit_line "      fallback: $(yaml_quote "$RUN_FALLBACK")"
+    yaml_quote "$RUN_FALLBACK"
+    emit_line "      fallback: $REPLY"
   fi
   emit_line "      outcome: $RUN_OUTCOME"
 }
@@ -2006,7 +1951,8 @@ emit_log_section() {
   emit_line "| ID | Status | Notes |"
   emit_line "| --- | --- | --- |"
   for ((i = 0; i < ${#MAP_IDS[@]}; i++)); do
-    note=$(escape_cell "${NEW_NOTE[$i]}")
+    escape_cell "${NEW_NOTE[$i]}"
+    note=$REPLY
     if [[ -n "$note" ]]; then
       printf '| %s | %s | %s |\n' "${MAP_IDS[$i]}" "${NEW_ST[$i]}" "$note" >>"$OUT_TMP"
     else
@@ -2054,7 +2000,7 @@ apply_source_mode() {
 # One temp file, then mv. Non-execution frontmatter lines are copied unchanged.
 commit_write() {
   local plan=$1 status=$2 skill=$3 now=$4 started=$5 completed=$6 append_run=$7
-  local i k title anchor insert_k
+  local i k anchor insert_k
   local -a keep=()
   NEW_STATUS=$status
   SKILL=$skill
@@ -2093,16 +2039,16 @@ commit_write() {
   done
   anchor=-1
   for ((k = 0; k < ${#keep[@]}; k++)); do
-    title=$(h2_title "${LINES[${keep[$k]}]}")
-    if [[ "$title" == "Execution map" ]]; then
+    h2_title "${LINES[${keep[$k]}]}"
+    if [[ "$REPLY" == "Execution map" ]]; then
       anchor=$k
       break
     fi
   done
   if [[ $anchor -lt 0 ]]; then
     for ((k = 0; k < ${#keep[@]}; k++)); do
-      title=$(h2_title "${LINES[${keep[$k]}]}")
-      if [[ "$title" == "Implementation steps" ]]; then
+      h2_title "${LINES[${keep[$k]}]}"
+      if [[ "$REPLY" == "Implementation steps" ]]; then
         anchor=$k
         break
       fi
@@ -2419,18 +2365,13 @@ cmd_terminal() {
   require_count "$findings"
   require_count "$loops"
   if [[ -n "$usage_json" ]]; then
-    if ! jq -e '
-      type == "object"
-      and has("tokens_in") and has("tokens_cached") and has("tokens_out")
-      and ((.tokens_in == null) or (.tokens_in | type == "number" and . >= 0 and . == floor))
-      and ((.tokens_cached == null) or (.tokens_cached | type == "number" and . >= 0 and . == floor))
-      and ((.tokens_out == null) or (.tokens_out | type == "number" and . >= 0 and . == floor))
-    ' <<<"$usage_json" >/dev/null 2>&1; then
-      die_usage
-    fi
-    tokens_in=$(jq -r '.tokens_in' <<<"$usage_json")
-    tokens_cached=$(jq -r '.tokens_cached' <<<"$usage_json")
-    tokens_out=$(jq -r '.tokens_out' <<<"$usage_json")
+    usage_json=$(jq -r '
+      def count: . == null or (type == "number" and . >= 0 and . == floor);
+      if type == "object" and has("tokens_in") and has("tokens_cached") and has("tokens_out")
+        and (.tokens_in | count) and (.tokens_cached | count) and (.tokens_out | count)
+      then .tokens_in, .tokens_cached, .tokens_out else empty end' <<<"$usage_json" 2>/dev/null) || die_usage
+    [[ -n "$usage_json" ]] || die_usage
+    { read -r tokens_in; read -r tokens_cached; read -r tokens_out; } <<<"$usage_json"
   fi
   if [[ -n "$now" ]]; then
     require_iso_ts "$now"
@@ -2797,7 +2738,8 @@ cmd_stamp() {
   load_lock_fns
   bytes=$(plan_body "$plan" | wc -c | tr -d '[:space:]')
   sha=$(plan_sha "$plan")
-  sha=$(lower_ascii "$sha")
+  lower_ascii "$sha"
+  sha=$REPLY
   sha=${sha//[[:space:]]/}
   upsert_top_keys "$plan" plan_sha "$sha" approved_at "$now"
   printf '%s\n' "$bytes"
@@ -2884,9 +2826,11 @@ cmd_approve() {
     exit 3
   fi
   have=$(plan_sha "$plan")
-  have=$(lower_ascii "$have")
+  lower_ascii "$have"
+  have=$REPLY
   have=${have//[[:space:]]/}
-  want=$(lower_ascii "$key")
+  lower_ascii "$key"
+  want=$REPLY
   if [[ "$have" != "$want" ]]; then
     printf '%s\n' "plan body changed since approval; re-approve with /make-plan update $plan" >&2
     exit 3
@@ -2904,7 +2848,8 @@ valid_backend() {
 }
 
 tool_enabled() {
-  in_list "$(lower_ascii "$1")" "$REG_ENABLED_LC"
+  lower_ascii "$1"
+  in_list "$REPLY" "$REG_ENABLED_LC"
 }
 
 # Resolve bare review runner name to owning tool id via tiers.sh, caching
@@ -2918,7 +2863,8 @@ lookup_review_tool() {
     fi
   done
   while IFS= read -r line; do
-    if [[ "$(lower_ascii "$line")" == "top@$bare" ]]; then
+    lower_ascii "$line"
+    if [[ "$REPLY" == "top@$bare" ]]; then
       orig_bare=${line#top@}
       break
     fi
@@ -2965,9 +2911,9 @@ load_registry() {
   REG_DELEGATES=$(bash "$tiers" delegates) || registry_unavailable "$tiers"
   REG_RUNNERS=$(bash "$tiers" runners) || registry_unavailable "$tiers"
   REG_ENABLED=$(bash "$tiers" tools) || registry_unavailable "$tiers"
-  REG_DELEGATES_LC=$(printf '%s\n' "$REG_DELEGATES" | tr '[:upper:]' '[:lower:]')
-  REG_RUNNERS_LC=$(printf '%s\n' "$REG_RUNNERS" | tr '[:upper:]' '[:lower:]')
-  REG_ENABLED_LC=$(printf '%s\n' "$REG_ENABLED" | tr '[:upper:]' '[:lower:]')
+  lower_ascii "$REG_DELEGATES"; REG_DELEGATES_LC=$REPLY
+  lower_ascii "$REG_RUNNERS"; REG_RUNNERS_LC=$REPLY
+  lower_ascii "$REG_ENABLED"; REG_ENABLED_LC=$REPLY
   REVIEW_TOOL_CACHE_K=()
   REVIEW_TOOL_CACHE_V=()
   REVIEW_TOOL_LAST=""
