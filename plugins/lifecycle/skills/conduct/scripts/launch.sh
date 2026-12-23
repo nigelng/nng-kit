@@ -25,6 +25,8 @@ EXEC_SCRIPTS="$SCRIPT_DIR/../../execute-plan/scripts"
 TIERS_SH="$EXEC_SCRIPTS/tiers.sh"
 PLAN_STATUS_SH="$EXEC_SCRIPTS/plan-status.sh"
 STATUS_SH="$SCRIPT_DIR/status.sh"
+# Logical path, so a printed command keeps a stable symlinked install path.
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/launch.sh"
 
 RUN_ID_RE='^[0-9]{8}T[0-9]{6}Z-[a-z0-9-]+$'
 
@@ -114,6 +116,11 @@ get_claude_version() {
   ver=$(trim_ws "$ver")
   [[ -n "$ver" ]] || refuse "claude" "failed to read claude --version"
   printf '%s\n' "$ver"
+}
+
+# The command that writes the marker: launch.sh is neither on PATH nor executable.
+probe_command() {
+  printf 'bash %q probe headless --model %q' "$SELF" "$1"
 }
 
 probe_marker_path() {
@@ -370,7 +377,7 @@ launch_headless() {
   marker=$(probe_marker_path)
 
   if [[ ! -f "$marker" ]]; then
-    refuse "headless" "probe marker missing ($marker); run: launch.sh probe headless --model $model"
+    refuse "headless" "probe marker missing ($marker); run: $(probe_command "$model")"
   fi
 
   if ! jq -e \
@@ -379,7 +386,7 @@ launch_headless() {
     --arg p "$perm_mode" \
     '.ok == true and .claude_version == $v and .model == $m and .permission_mode == $p' \
     "$marker" >/dev/null 2>&1; then
-    refuse "headless" "probe marker invalid or mismatched ($marker); re-run: launch.sh probe headless --model $model"
+    refuse "headless" "probe marker invalid or mismatched ($marker); re-run: $(probe_command "$model")"
   fi
 
   mkdir -p "$log_dir"

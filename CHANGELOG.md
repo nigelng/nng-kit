@@ -6,6 +6,9 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2026-12-23
 
+- lifecycle 0.32.12: when `launch.sh` refuses a missing or mismatched headless
+  probe marker, it prints the full `bash <path>/launch.sh probe headless …`
+  command, so it can be pasted as is.
 - lifecycle 0.32.11: the planning rules add an early top-tier review row for a
   step that touches a hook, auth, secrets, permissions or CI credentials when
   later steps depend on it, so that risk is reviewed before those steps run, not
