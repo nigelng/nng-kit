@@ -6,6 +6,10 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2026-12-23
 
+- lifecycle 0.32.11: the planning rules add an early top-tier review row for a
+  step that touches a hook, auth, secrets, permissions or CI credentials when
+  later steps depend on it, so that risk is reviewed before those steps run, not
+  only at the final pass.
 - lifecycle 0.32.10: `/conduct` resumes a started plan only when `lock --gate`
   also passes, so a plan edited and re-stamped after its approval asks for
   approval again before any stage runs (unattended workers stop instead). A

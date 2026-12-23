@@ -115,7 +115,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
-| `lifecycle` | 0.32.10 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
+| `lifecycle` | 0.32.11 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
 | `delegate` | 0.24.8 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
 | `exec-observe` | 0.8.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
 | `relay` | 0.6.1 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |

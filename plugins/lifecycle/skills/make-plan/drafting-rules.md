@@ -120,3 +120,4 @@ Never write a runner the policy didn't pick. If no member is eligible, use `suba
 - Split large steps until most rows are `low`, `execute`, or `mid`; no “do the feature” mega-steps, but avoid thrash.
 - Docs/CHANGELOG rows depend only on rows whose output they quote; else they join implementation's wave.
 - One runner per wave where policy allows, so the wave runs as one parallel batch (`/execute-plan` Tasks or delegate subagents); mixed-runner waves run serially.
+- **Early top review:** when later rows depend on a row that touches a hook, auth, secrets, permissions or CI credentials, add a `top` row with Runner `session` (Files `—`) that reviews it in the next wave, and make those later rows depend on the review. If nothing depends on that row, the final review is enough.
