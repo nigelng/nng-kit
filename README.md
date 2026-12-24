@@ -61,7 +61,7 @@ flowchart TB
   GateB -- "Continue here, or approve resume<br/>(in-progress/partial/failed)" --> S4
   GateB -- "Approve resume (completed)" --> S5
   GateB -- "Fresh mid session<br/>(lock --gate)" --> S4
-  GateB -- "Continue unattended<br/>(no delegate:* rows)" --> Unatt[["worktree.sh create (handoff_run)<br/>launch.sh print / headless<br/>mid worker: unattended=yes"]]
+  GateB -- "Continue unattended<br/>(no delegate:* rows)" --> Unatt[["headless: queue.sh add --start (one plan at a time)<br/>print: worktree.sh create (handoff_run) + launch.sh print<br/>mid worker: unattended=yes"]]
   Unatt --> S4
 
   subgraph ExecReview["Execute & Critique (feature branch unless finish=none)"]
@@ -115,7 +115,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
-| `lifecycle` | 0.32.12 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
+| `lifecycle` | 0.33.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
 | `delegate` | 0.24.8 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
 | `exec-observe` | 0.8.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
 | `relay` | 0.6.1 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
@@ -125,7 +125,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Skill | Does | Writes to | Commits / pushes? |
 | --- | --- | --- | --- |
-| `conduct` | Orchestrates Stages 1–6 with Gate A & Gate B (`gate_b_sha`), up-front finish mode, optional `delegate=run` checkpoint loop, and **Continue unattended** (`mid` worker in a sibling worktree via `worktree.sh` / `launch.sh` / `status.sh`) | Brainstorms, plans, working tree; git branch/commits/push/PR; unattended: sibling worktree + `.claude/tmp/conduct-<run-id>.json` | Per finish mode (`push`, `pr`, `commit`, `none`) + `delegate=run` checkpoints; unattended finishes per `relax.unattendedFinish` (`pr` opens draft PR); never to default branch |
+| `conduct` | Orchestrates Stages 1–6 with Gate A & Gate B (`gate_b_sha`), up-front finish mode, optional `delegate=run` checkpoint loop, and **Continue unattended** (`mid` worker in a sibling worktree via `worktree.sh` / `launch.sh` / `status.sh`; with the headless launcher, `queue.sh` runs approved plans one at a time) | Brainstorms, plans, working tree; git branch/commits/push/PR; unattended: sibling worktree + `.claude/tmp/conduct-<run-id>.json` | Per finish mode (`push`, `pr`, `commit`, `none`) + `delegate=run` checkpoints; unattended finishes per `relax.unattendedFinish` (`pr` opens draft PR); never to default branch |
 | `brainstorm` | Goal brief, feasibility read, roadmap, **Decisions** + `/make-plan` handoff prompt | `docs/brainstorms/**` | Never |
 | `make-plan` | Structured plan with Execution map v2, `## Dispatch`, lint + `plan_sha` stamp | `docs/plans/**` | Never |
 | `critique` | Independent review of a plan (`top-critique`) or change (`--depth quick\|standard\|deep`, mid verifier gate + closing top + security pass) | Plan file or working tree | Never |
@@ -137,7 +137,7 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 | `gh-draft-release` | Draft GitHub Release with generated notes (no tag/publish) | Draft release | After approval |
 | `gh-tag-release` | Date `CHANGELOG.md` and push a release tag to trigger publish CI | Tag + publish CI | After approval |
 
-Bookkeeping that must not depend on model prose runs through deterministic bash scripts (`plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, `delegate-skill.sh`, `worktree.sh`, `launch.sh`, `conduct/scripts/status.sh`, `pr-artifacts.sh`, `pr-compact.sh`, `git-preflight.sh`, `pr-feedback.sh`, `lessons.sh`). `execute-plan` ships synced copies of `plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, and `tiers.json` so lifecycle-only installs work without `delegate`.
+Bookkeeping that must not depend on model prose runs through deterministic bash scripts (`plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, `delegate-skill.sh`, `worktree.sh`, `launch.sh`, `queue.sh`, `conduct/scripts/status.sh`, `pr-artifacts.sh`, `pr-compact.sh`, `git-preflight.sh`, `pr-feedback.sh`, `lessons.sh`). `execute-plan` ships synced copies of `plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, and `tiers.json` so lifecycle-only installs work without `delegate`.
 
 ## Install
 

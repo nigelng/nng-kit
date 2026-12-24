@@ -3,19 +3,26 @@
 # Bash 3.2: no associative arrays, no mapfile, no ${var,,}.
 #
 # usage:
-#   worktree.sh create <plan>
+#   worktree.sh create [--from-default] <plan>
 #   worktree.sh list
 #   worktree.sh remove <run-id> [--discard-plan] [--release] [--force]
 #
-# Exit: 0 ok; 2 usage; 3 REFUSE (prefix stderr with "REFUSE: ").
+# --from-default starts the worktree at origin/<default> instead of HEAD, so the
+# local branch and main tree are not checked. Its fetch is ended, with every
+# child, after 120 s (NNG_KIT_FETCH_TIMEOUT_SECONDS overrides; a test seam).
+#
+# Exit: 0 ok; 2 usage; 3 REFUSE (prefix stderr with "REFUSE: "); 4 fetch failed
+# with --from-default (same "REFUSE: " prefix).
 set -euo pipefail
 export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 EXEC_SCRIPTS="$SCRIPT_DIR/../../execute-plan/scripts"
+# shellcheck source=/dev/null
+. "$SCRIPT_DIR/lib-conduct.sh"
 
 usage() {
-  echo "usage: worktree.sh create <plan>" >&2
+  echo "usage: worktree.sh create [--from-default] <plan>" >&2
   echo "       worktree.sh list" >&2
   echo "       worktree.sh remove <run-id> [--discard-plan] [--release] [--force]" >&2
   exit 2
@@ -100,10 +107,17 @@ validate_plan_rel_in_root() {
   return 0
 }
 
+# A failed listing must not read as "no worktrees".
+list_worktrees() { # list_worktrees <dir>
+  git -C "$1" worktree list --porcelain 2>/dev/null ||
+    refuse "git worktree list failed"
+}
+
 resolve_main_repo() {
-  local line first_wt=""
+  local line porcelain first_wt=""
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
     refuse "not inside a git repository"
+  porcelain=$(list_worktrees .) || exit 3
   while IFS= read -r line; do
     case "$line" in
       "worktree "*)
@@ -111,7 +125,7 @@ resolve_main_repo() {
         break
         ;;
     esac
-  done < <(git worktree list --porcelain 2>/dev/null || true)
+  done <<<"$porcelain"
   [[ -n "$first_wt" && -d "$first_wt" ]] ||
     refuse "failed to resolve main repository"
   (cd "$first_wt" && pwd -P)
@@ -167,7 +181,7 @@ check_clean_main_tree() {
         fi
         ;;
     esac
-  done < <(git status --porcelain -z -uall)
+  done < <(git status --porcelain -z -uall 6>&-)
 }
 
 plan_slug() {
@@ -188,6 +202,48 @@ copy_into_worktree() {
   install -m 0644 "$src" "$dst"
 }
 
+# Copy the plan and any notes into the new worktree. Its checkout is untrusted
+# (with --from-default it is origin's tree): a symlink there must not redirect
+# the write. Prints the reason on failure.
+copy_plan_files() {
+  local src=$1 dst=$2 plan_rel=$3 notes_rel
+  notes_rel=$(conduct_notes_of "$plan_rel")
+  if ! validate_plan_rel_in_root "$dst" "$plan_rel" || ! validate_plan_rel_in_root "$dst" "$notes_rel"; then
+    echo "unsafe plan or notes path in worktree"
+    return 1
+  fi
+  if [[ -L "$src/$notes_rel" ]]; then
+    echo "notes file is a symlink: $notes_rel"
+    return 1
+  fi
+  copy_into_worktree "$src/$plan_rel" "$dst/$plan_rel" || {
+    echo "failed to copy plan into worktree"
+    return 1
+  }
+  [[ "$notes_rel" != "$plan_rel" ]] || return 0
+  if [[ ! -f "$src/$notes_rel" ]]; then
+    # The checkout may track notes the source lacks; they were never approved.
+    rm -f "$dst/$notes_rel" && return 0
+    echo "failed to remove stale notes from worktree"
+    return 1
+  fi
+  copy_into_worktree "$src/$notes_rel" "$dst/$notes_rel" || {
+    echo "failed to copy notes into worktree"
+    return 1
+  }
+}
+
+# The meta, pid, log and status files go under .claude/tmp: a symlink committed
+# there would write outside the worktree. Prints the reason on failure.
+check_state_dirs() {
+  local dir
+  for dir in .claude .claude/tmp; do
+    [[ -L "$1/$dir" || (-e "$1/$dir" && ! -d "$1/$dir") ]] || continue
+    echo "unsafe $dir in worktree: not a real directory"
+    return 1
+  done
+}
+
 write_meta_atomic() {
   local meta_file=$1 run_id=$2 plan_rel=$3 base_sha=$4 origin=$5 tmp
   mkdir -p "$(dirname "$meta_file")"
@@ -205,32 +261,6 @@ write_meta_atomic() {
   fi
 }
 
-trim_ws() {
-  printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
-}
-
-is_pid_running() {
-  local pid_file=$1 line pid recorded_lstart live_lstart
-  [[ -f "$pid_file" ]] || return 1
-  IFS= read -r line <"$pid_file" || true
-  line=$(trim_ws "$line")
-  [[ -n "$line" ]] || return 1
-  case "$line" in
-    *[[:space:]]*)
-      pid=${line%%[[:space:]]*}
-      recorded_lstart=$(trim_ws "${line#"$pid"}")
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-  [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 0 && -n "$recorded_lstart" ]] || return 1
-  kill -0 "$pid" 2>/dev/null || return 1
-  live_lstart=$(ps -o lstart= -p "$pid" 2>/dev/null || true)
-  live_lstart=$(trim_ws "$live_lstart")
-  [[ -n "$live_lstart" && "$live_lstart" == "$recorded_lstart" ]]
-}
-
 worktree_state() {
   local wt=$1 run_id=$2
   local tmp_dir="$wt/.claude/tmp"
@@ -239,7 +269,7 @@ worktree_state() {
   local started_file="$tmp_dir/conduct-${run_id}.started"
   local st=""
 
-  if is_pid_running "$pid_file"; then
+  if conduct_live_pid "$pid_file" >/dev/null; then
     printf 'running'
     return 0
   fi
@@ -286,8 +316,9 @@ worktree_pr_url() {
 # worktree). Refuse when more than one listed worktree matches.
 find_worktree_for_run_id() {
   local main_repo=$1 run_id=$2
-  local suffix line wt wt_abs found=""
+  local suffix line porcelain wt wt_abs found=""
   suffix="-conduct-${run_id}"
+  porcelain=$(list_worktrees "$main_repo") || exit 3
   while IFS= read -r line; do
     case "$line" in
       "worktree "*)
@@ -303,7 +334,7 @@ find_worktree_for_run_id() {
         esac
         ;;
     esac
-  done < <(git -C "$main_repo" worktree list --porcelain)
+  done <<<"$porcelain"
   [[ -n "$found" ]] || refuse "worktree not found for run_id: $run_id"
   printf '%s' "$found"
 }
@@ -313,11 +344,12 @@ find_worktree_for_run_id() {
 # that git itself lists; otherwise fall back to the main repository.
 resolve_release_root() {
   local main_repo=$1 origin=$2
-  local origin_phys="" line wt wt_abs
+  local origin_phys="" line porcelain wt wt_abs
   if [[ "$origin" == /* ]]; then
     origin_phys=$(cd -P -- "$origin" 2>/dev/null && pwd -P) || origin_phys=""
   fi
   if [[ -n "$origin_phys" ]]; then
+    porcelain=$(list_worktrees "$main_repo") || exit 3
     while IFS= read -r line; do
       case "$line" in
         "worktree "*)
@@ -330,26 +362,9 @@ resolve_release_root() {
           fi
           ;;
       esac
-    done < <(git -C "$main_repo" worktree list --porcelain)
+    done <<<"$porcelain"
   fi
   printf '%s' "$main_repo"
-}
-
-execution_status_of() {
-  awk '
-    { sub(/\r$/, "") }
-    NR == 1 && /^---[[:space:]]*$/ { fm = 1; next }
-    fm == 1 && /^---[[:space:]]*$/ { exit }
-    fm == 1 && /^execution:[[:space:]]*$/ { ex = 1; next }
-    ex && /^[^[:space:]#]/ { exit }
-    ex && /^[[:space:]]+status:[[:space:]]*/ {
-      sub(/^[[:space:]]+status:[[:space:]]*/, "")
-      gsub(/["'\'']/, "")
-      sub(/[[:space:]].*$/, "")
-      print
-      exit
-    }
-  ' "$1"
 }
 
 is_allowed_worktree_dirty_path() {
@@ -387,7 +402,7 @@ check_clean_worktree() {
     if [[ "$discard_plan" -eq 1 ]]; then
       allow_plan=1
     elif [[ -f "$wt/$meta_plan" && ! -L "$wt/$meta_plan" ]]; then
-      plan_status=$(execution_status_of "$wt/$meta_plan")
+      plan_status=$(frontmatter_value "$wt/$meta_plan" execution.status)
       if [[ "$plan_status" == "not-started" ]]; then
         allow_plan=1
       fi
@@ -431,14 +446,77 @@ has_worktree_commits() {
   return 1
 }
 
+# The queue runner calls create holding its step lock on fd 6. Every git command
+# here that can run a hook or leave a helper behind closes it (6>&-); this shell
+# keeps it, so recovery still waits for a create whose runner was killed.
+
+# Run a command in its own process group and end the whole group (ssh,
+# git-remote-https) after <seconds>, or when this script is signalled or dies.
+# TERM comes first, so git removes its lock files; KILL follows after 2 s.
+# Returns 124 when the time ran out and 130 when a signal ended it.
+run_bounded() { # run_bounded <seconds> <command...>
+  perl -MPOSIX=WNOHANG -MTime::HiRes=time,sleep -e '
+    my $end = time + shift @ARGV;
+    my ($parent, $stop) = (getppid, 0);
+    local @SIG{qw(INT TERM HUP)} = (sub { $stop = 1 }) x 3;
+    defined(my $pid = fork) or exit 127;
+    if (!$pid) { setpgrp(0, 0); exec @ARGV or exit 127 }
+    until ($stop || time >= $end || getppid != $parent) {
+      exit($? ? 1 : 0) if waitpid($pid, WNOHANG) == $pid;
+      sleep 0.05;
+    }
+    kill "TERM", -$pid;
+    my $grace = time + 2;
+    while (time < $grace) {
+      waitpid($pid, WNOHANG);
+      last unless kill 0, -$pid;
+      sleep 0.05;
+    }
+    kill "KILL", -$pid;
+    waitpid($pid, 0);
+    exit($stop ? 130 : 124);
+  ' -- "$@"
+}
+
+# Fetch origin/<default>. With --from-default the fetch is bounded and a failure
+# exits 4, so a caller can tell it from a refusal.
+fetch_default() {
+  local default=$1 from_default=$2 limit rc=0 why=""
+  if [[ "$from_default" -eq 0 ]]; then
+    git fetch --quiet origin "$default" >/dev/null 2>&1 6>&- && return 0
+    refuse "git fetch origin $default failed"
+  fi
+  limit=${NNG_KIT_FETCH_TIMEOUT_SECONDS:-120}
+  [[ "$limit" =~ ^[1-9][0-9]*$ ]] || refuse "invalid NNG_KIT_FETCH_TIMEOUT_SECONDS='$limit'"
+  command -v perl >/dev/null 2>&1 || refuse "perl not found on PATH"
+  run_bounded "$limit" git fetch --quiet origin "$default" >/dev/null 2>&1 6>&- || rc=$?
+  [[ "$rc" -ne 0 ]] || return 0
+  [[ "$rc" -ne 124 ]] || why=" (timed out after ${limit}s)"
+  [[ "$rc" -ne 130 ]] || why=" (interrupted)"
+  echo "REFUSE: git fetch origin $default failed$why" >&2
+  exit 4
+}
+
+# The worktree starts at HEAD, so HEAD must be pushed and the tree clean.
+check_local_start() {
+  local default=$1 ahead
+  ahead=$(git rev-list --count "origin/${default}..HEAD" 2>/dev/null) ||
+    refuse "failed to count commits ahead of origin/$default"
+  if [[ ! "$ahead" =~ ^[0-9]+$ ]] || [[ "$ahead" -gt 0 ]]; then
+    refuse "HEAD has $ahead commit(s) ahead of origin/$default"
+  fi
+
+  check_clean_main_tree
+}
+
 rollback_worktree() {
   local toplevel=$1 wt=$2
-  git -C "$toplevel" worktree remove --force "$wt" >/dev/null 2>&1 || true
+  git -C "$toplevel" worktree remove --force "$wt" >/dev/null 2>&1 6>&- || true
 }
 
 cmd_create() {
-  local plan_arg=$1 orig_pwd toplevel plan_rel default_ref default ahead
-  local slug ts run_id worktree_path worktree_abs notes_rel base_sha meta_file
+  local plan_arg=$1 from_default=$2 orig_pwd toplevel plan_rel default_ref default start
+  local slug ts run_id worktree_path worktree_abs why base_sha meta_file
 
   require_jq
 
@@ -454,15 +532,13 @@ cmd_create() {
   default=${default_ref#origin/}
   [[ -n "$default" ]] || refuse "refs/remotes/origin/HEAD is unset"
 
-  git fetch --quiet origin "$default" >/dev/null 2>&1 ||
-    refuse "git fetch origin $default failed"
-  ahead=$(git rev-list --count "origin/${default}..HEAD" 2>/dev/null) ||
-    refuse "failed to count commits ahead of origin/$default"
-  if [[ ! "$ahead" =~ ^[0-9]+$ ]] || [[ "$ahead" -gt 0 ]]; then
-    refuse "HEAD has $ahead commit(s) ahead of origin/$default"
+  fetch_default "$default" "$from_default"
+  if [[ "$from_default" -eq 1 ]]; then
+    start="refs/remotes/origin/$default"
+  else
+    check_local_start "$default"
+    start=HEAD
   fi
-
-  check_clean_main_tree
 
   slug=$(plan_slug "$plan_rel")
   [[ -n "$slug" ]] || refuse "empty plan slug for $plan_rel"
@@ -474,23 +550,17 @@ cmd_create() {
     refuse "worktree path already exists: $worktree_path"
   fi
 
-  base_sha=$(git rev-parse HEAD 2>/dev/null) ||
-    refuse "failed to resolve HEAD"
+  base_sha=$(git rev-parse --verify "${start}^{commit}" 2>/dev/null) ||
+    refuse "failed to resolve $start"
 
-  git worktree add --quiet --detach "$worktree_path" HEAD >/dev/null ||
+  git worktree add --quiet --detach "$worktree_path" "$base_sha" >/dev/null 6>&- ||
     refuse "git worktree add failed"
   worktree_abs=$(cd "$worktree_path" && pwd -P)
 
-  if ! copy_into_worktree "$toplevel/$plan_rel" "$worktree_abs/$plan_rel"; then
+  if ! why=$(check_state_dirs "$worktree_abs" &&
+    copy_plan_files "$toplevel" "$worktree_abs" "$plan_rel"); then
     rollback_worktree "$toplevel" "$worktree_abs"
-    refuse "failed to copy plan into worktree"
-  fi
-  notes_rel="${plan_rel%.md}.notes.md"
-  if [[ "$notes_rel" != "$plan_rel" && -f "$toplevel/$notes_rel" ]]; then
-    if ! copy_into_worktree "$toplevel/$notes_rel" "$worktree_abs/$notes_rel"; then
-      rollback_worktree "$toplevel" "$worktree_abs"
-      refuse "failed to copy notes into worktree"
-    fi
+    refuse "$why"
   fi
 
   meta_file="$worktree_abs/.claude/tmp/conduct-${run_id}.meta.json"
@@ -509,11 +579,12 @@ cmd_create() {
 
 cmd_list() {
   require_jq
-  local main_repo line wt wt_abs wt_base run_id
+  local main_repo porcelain line wt wt_abs wt_base run_id
   local state branch pr_url status_file
   local run_id_re='^.*-conduct-([0-9]{8}T[0-9]{6}Z-[a-z0-9-]+)$'
 
   main_repo=$(resolve_main_repo)
+  porcelain=$(list_worktrees "$main_repo")
 
   while IFS= read -r line; do
     case "$line" in
@@ -533,7 +604,7 @@ cmd_list() {
         fi
         ;;
     esac
-  done < <(git -C "$main_repo" worktree list --porcelain)
+  done <<<"$porcelain"
 }
 
 cmd_remove() {
@@ -588,12 +659,17 @@ cmd_remove() {
     has_commits=1
   fi
 
+  # Resolved before removal, so a failed listing refuses with nothing changed.
+  if [[ "$has_commits" -eq 0 || "$release" -eq 1 ]]; then
+    release_root=$(resolve_release_root "$main_repo" "$meta_origin") || exit 3
+    [[ "$release_root" != "$wt" ]] || release_root=$main_repo
+  fi
+
   git -C "$main_repo" worktree remove --force "$wt" >/dev/null ||
     refuse "git worktree remove failed for $wt"
 
   if [[ "$has_commits" -eq 0 || "$release" -eq 1 ]]; then
     release_plan=""
-    release_root=$(resolve_release_root "$main_repo" "$meta_origin")
     if [[ -n "$meta_plan" ]] && validate_plan_rel_in_root "$release_root" "$meta_plan"; then
       release_plan=$meta_plan
     elif [[ -n "$status_plan" ]] && validate_plan_rel_in_root "$release_root" "$status_plan"; then
@@ -613,8 +689,13 @@ main() {
   shift
   case "$sub" in
     create)
+      local from_default=0
+      if [[ "${1:-}" == "--from-default" ]]; then
+        from_default=1
+        shift
+      fi
       [[ $# -eq 1 && -n "$1" ]] || usage
-      cmd_create "$1"
+      cmd_create "$1" "$from_default"
       ;;
     list)
       [[ $# -eq 0 ]] || usage

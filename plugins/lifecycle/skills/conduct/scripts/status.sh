@@ -8,6 +8,10 @@
 #                   [--reason <text>] [--pr-url <url>]
 #                   [--worktree <dir>] [--if-absent]
 #   status.sh start [--worktree <dir>]
+#   status.sh notify <json-file>
+#       pass an absolute path to a regular file to conduct.headless.notify;
+#       prints `started` when the hook was spawned, else nothing;
+#       a hook that cannot run only warns
 #
 # exit:
 #   0 ok
@@ -33,10 +37,12 @@ OPT_PR_URL=""
 OPT_HAS_PR_URL=0
 OPT_WORKTREE="."
 OPT_IF_ABSENT=0
+HOOK_STARTED=""
 
 usage() {
   echo "usage: status.sh write --status <pr-opened|pushed|committed|stopped|failed> [--stage <preflight|execute|critique|finish>] [--reason <text>] [--pr-url <url>] [--worktree <dir>] [--if-absent]" >&2
   echo "       status.sh start [--worktree <dir>]" >&2
+  echo "       status.sh notify <json-file>" >&2
   exit 2
 }
 
@@ -242,23 +248,33 @@ write_status_atomic() {
   fi
 }
 
+# Returns 1 when the command was not started. The pipe closes on a successful
+# exec, so the parent reads a byte only when exec failed.
 spawn_detached() {
   if command -v perl >/dev/null 2>&1; then
     if ! perl -MPOSIX -e '
+      pipe(my $r, my $w) or exit 1;
       my $pid = fork();
       exit 1 unless defined $pid;
-      exit 0 if $pid > 0;
+      if ($pid > 0) {
+        close $w;
+        exit(sysread($r, my $byte, 1) ? 1 : 0);
+      }
+      close $r;
       POSIX::setsid();
       exec { $ARGV[0] } @ARGV;
+      syswrite($w, "x");
       exit 127;
     ' "$@" </dev/null >/dev/null 2>&1; then
       warn "failed to start notify command"
+      return 1
     fi
     return 0
   fi
 
   if ! (nohup "$@" </dev/null >/dev/null 2>&1 &); then
     warn "failed to start notify command"
+    return 1
   fi
 }
 
@@ -271,7 +287,7 @@ run_notify_hook() {
     return 0
   fi
 
-  # cwd is already $WT_ABS (tiers.sh in-repo guard checks cwd).
+  enter_override_dir || return 0
   headless_json=$(bash "$TIERS_SH" headless) || rc=$?
   if [[ "$rc" -ne 0 ]]; then
     warn "tiers.sh headless failed (rc=$rc)"
@@ -305,7 +321,50 @@ run_notify_hook() {
   fi
 
   argv+=("$status_file")
-  spawn_detached "${argv[@]}"
+  [[ -z "$WT_ABS" ]] || cd -P -- "$WT_ABS" || return 0
+  spawn_detached "${argv[@]}" || return 0
+  HOOK_STARTED=1
+}
+
+follow_symlinks() {
+  local path=$1 target hops=0
+  while [[ -L "$path" ]]; do
+    hops=$((hops + 1))
+    [[ "$hops" -le 40 ]] || return 1
+    target=$(readlink "$path") || return 1
+    [[ "$target" == /* ]] || target="$(dirname -- "$path")/$target"
+    path=$target
+  done
+  printf '%s\n' "$path"
+}
+
+# tiers.sh only rejects an override inside the repo that holds cwd, so enter the
+# directory of the override's real file first: that catches an override inside any
+# repo. Fails when there is no override to read.
+enter_override_dir() {
+  local path=${NNG_KIT_TIERS:-${XDG_CONFIG_HOME:-${HOME:-}/.config}/nng-kit/tiers.json}
+  local base
+  # Inherited git variables would point the guard at another repo.
+  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_CEILING_DIRECTORIES
+  export GIT_DISCOVERY_ACROSS_FILESYSTEM=1
+  [[ -e "$path" ]] || return 1
+  path=$(follow_symlinks "$path") || return 1
+  base=$(basename -- "$path")
+  CDPATH='' cd -P -- "$(dirname -- "$path")" 2>/dev/null || return 1
+  export NNG_KIT_TIERS="$PWD/$base"
+}
+
+cmd_notify() {
+  [[ $# -eq 1 ]] || usage
+  local file=$1
+  [[ "$file" == /* && -f "$file" && ! -L "$file" ]] ||
+    die_usage "notify needs an absolute path to a regular file: $file"
+  if ! command -v jq >/dev/null 2>&1; then
+    warn "jq not found on PATH"
+    return 0
+  fi
+  run_notify_hook "$file"
+  [[ -z "$HOOK_STARTED" ]] || echo started
 }
 
 cmd_start() {
@@ -354,6 +413,7 @@ main() {
   case "$sub" in
     write) cmd_write "$@" ;;
     start) cmd_start "$@" ;;
+    notify) cmd_notify "$@" ;;
     *) usage ;;
   esac
 }

@@ -6,6 +6,16 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2026-12-23
 
+- lifecycle 0.33.0: approved plans can now run unattended one after another. New
+  `queue.sh add <plan> [--start]`, `list`, `run` and `cancel <id>|--all` keep
+  one queue per user across repos, and each plan starts from the default branch
+  on `origin`. Gate B **Continue unattended** now adds the plan to this queue
+  when the launcher is `headless`. Two failures in a row pause the queue, and a
+  notification is sent when a run finishes or pauses (`conduct.headless.notify`
+  if set, else macOS `osascript`). Also new: `worktree.sh create
+  --from-default`, `launch.sh check` and `status.sh notify`. `status.sh write`
+  now ignores a `notify` setting stored inside any git repo, not only the run's
+  own.
 - lifecycle 0.32.12: when `launch.sh` refuses a missing or mismatched headless
   probe marker, it prints the full `bash <path>/launch.sh probe headless …`
   command, so it can be pasted as is.

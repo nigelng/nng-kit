@@ -5,8 +5,11 @@
 # usage:
 #   launch.sh <launcher> --worktree <path> --model <id> --cmd <slash command> --run-id <id> [--log-dir <dir>]
 #   launch.sh probe headless --model <id>
+#   launch.sh check --worktree <dir> --cmd <slash command>
+#     Eligibility only: launches nothing, needs no claude, probe or run id.
 #
 # stdout:
+#   check:    `ok`
 #   print:    copy-pasteable `cd ... && claude --model ... ...` and `handle=print`
 #   headless: `handle=pid:<n>`
 #
@@ -21,6 +24,8 @@ set -euo pipefail
 export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=/dev/null
+. "$SCRIPT_DIR/lib-conduct.sh"
 EXEC_SCRIPTS="$SCRIPT_DIR/../../execute-plan/scripts"
 TIERS_SH="$EXEC_SCRIPTS/tiers.sh"
 PLAN_STATUS_SH="$EXEC_SCRIPTS/plan-status.sh"
@@ -36,6 +41,7 @@ HEADLESS_PERM_MODE="auto"
 usage() {
   echo "usage: launch.sh <launcher> --worktree <path> --model <id> --cmd <slash command> --run-id <id> [--log-dir <dir>]" >&2
   echo "       launch.sh probe headless --model <id>" >&2
+  echo "       launch.sh check --worktree <dir> --cmd <slash command>" >&2
   exit 2
 }
 
@@ -335,6 +341,30 @@ cmd_probe() {
   esac
 }
 
+cmd_check() {
+  local worktree="" cmd=""
+  while [[ $# -gt 0 ]]; do
+    [[ $# -ge 2 ]] || usage
+    case "$1" in
+      --worktree) worktree=$2 ;;
+      --cmd) cmd=$2 ;;
+      *) usage ;;
+    esac
+    shift 2
+  done
+
+  [[ -n "$worktree" && -d "$worktree" ]] || usage
+  case "$cmd" in
+    /*) ;;
+    *) usage ;;
+  esac
+
+  local worktree_abs
+  worktree_abs="$(cd -P -- "$worktree" && phys_pwd)" || usage
+  check_eligibility "$worktree_abs" "$cmd"
+  printf 'ok\n'
+}
+
 launch_print() {
   local worktree=$1 model=$2 cmd=$3
   printf 'cd %q && claude --model %q %q\n' "$worktree" "$model" "$cmd"
@@ -343,7 +373,7 @@ launch_print() {
 
 write_pid_file() {
   local pid_file=$1 pid=$2 lstart tmp
-  lstart=$(ps -o lstart= -p "$pid" 2>/dev/null | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' || true)
+  lstart=$(conduct_lstart "$pid")
   tmp="${pid_file}.tmp.$$"
   if [[ -n "$lstart" ]]; then
     printf '%s %s\n' "$pid" "$lstart" >"$tmp"
@@ -566,11 +596,12 @@ EOF
   local -a watcher=(/bin/bash -c "$watcher_script" _
     "$worktree_abs" "$log_file" "$run_id" "$model" "$perm_mode" "$cmd"
     "$timeout_secs" "$timeout_label" "$STATUS_SH")
+  # fd 6 is the queue's step lock: the long-lived watcher must not hold it.
   if command -v perl >/dev/null 2>&1; then
     nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- "${watcher[@]}" \
-      </dev/null >/dev/null 2>&1 &
+      </dev/null >/dev/null 2>&1 6>&- &
   else
-    nohup "${watcher[@]}" </dev/null >/dev/null 2>&1 &
+    nohup "${watcher[@]}" </dev/null >/dev/null 2>&1 6>&- &
   fi
   pid=$!
 
@@ -584,6 +615,11 @@ main() {
   if [[ "$1" == "probe" ]]; then
     shift
     cmd_probe "$@"
+    return 0
+  fi
+  if [[ "$1" == "check" ]]; then
+    shift
+    cmd_check "$@"
     return 0
   fi
 

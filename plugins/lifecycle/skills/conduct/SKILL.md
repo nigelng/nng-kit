@@ -109,7 +109,7 @@ Wait for explicit approval; a stamp alone is not it. Only a `lock --gate` pass s
 
 - **Continue here** - Stage 4 in this session.
 - **Continue in a fresh session** - recommended unless `Plan size: small`; on a v2 map passing `plan-status.sh rows --lint`, a `mid` session suffices for Stage 4. Print `/conduct <path> finish=<finish> plan=<keep|drop> confirm=<confirm> delegate=<d>` and stop. Starts at Stage 4 only when `lock --gate` passes.
-- **Continue unattended** - follow [unattended.md](unattended.md#gate-b) (checks eligibility, creates sibling worktree, stamps `handoff_run` on main-tree plan, launches `/conduct … unattended=yes` on `mid`, and stops).
+- **Continue unattended** - follow [unattended.md](unattended.md#gate-b) (checks eligibility; `headless` queues the plan, `print` creates a locked sibling worktree and prints the `mid` command; then stops).
 
 ## Stage 4 - Execute-plan
 
