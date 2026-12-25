@@ -67,10 +67,10 @@ relay_orphan_scan
 
 **Delete when mirrored** (`mirror:` set) — lock first in the **active** root, per format.md. Validate the orphan's `id`/`mirror`/`rev` first (*Validate twin identifiers*); if malformed, treat it as unreachable (step 4).
 
-1. If `status` is `on` or `deprecated-alias`, MCP `create_file` is available, and the identifiers validate: `create_if_absent` `<root>/locks/<id>.lock` with one-line body `discarded code <iso-time>` (UTC). **Never** `dbxcli` for locks.
+1. If `status` is `on` or `deprecated-alias`, the backend can take locks (MCP `create_file`, or `gws` for `gdrive`), and the identifiers validate: `create_if_absent` `<root>/locks/<id>.lock` with one-line body `discarded code <iso-time>` (UTC). **Never** `dbxcli` for locks.
 2. On the **conflict signal**: already handled elsewhere. Just delete the repo file.
 3. On success: start the eventual cleanup `move` of each validated pending basename for this `id` to `<root>/archive/discarded-<id>__<slug>.r<rev>.md` (do not await or trust it), then delete the repo file.
-4. If the root is unset, the backend is not Dropbox, MCP `create_file` is unreachable, or the identifiers are malformed: use the **mirrored but unreachable** confirm from the Dispatch section (**Discard anyway / Cancel**); only on **Discard anyway** delete the repo file.
+4. If the root is unset, the backend cannot take a lock here (storage.md), or the identifiers are malformed: use the **mirrored but unreachable** confirm from the Dispatch section (**Discard anyway / Cancel**); only on **Discard anyway** delete the repo file.
 
 **Delete when not mirrored:** delete the repo file.
 

@@ -1,33 +1,34 @@
 ---
-name: gh-address-review
+name: address-review
 description: >-
-  Run one approval-gated feedback round on an open GitHub PR: inspect
+  Run one approval-gated feedback round on an open GitHub PR or GitLab MR: inspect
   unresolved review threads, reviews, top-level comments, and failing CI
   checks, triage each item with approval, apply approved fixes, commit via
   /commit, push after separate approval, post batch-approved replies with
   opt-in thread resolution, and re-watch CI. Args: [#PR] (optional; defaults to
   the current branch's PR). Use when the user asks to address PR review
   comments, respond to PR feedback, fix review feedback or failing PR checks,
-  or mentions /gh-address-review.
+  or mentions /address-review.
 disable-model-invocation: true
 ---
 
-# gh-address-review
+# address-review
 
-Run one approval-gated feedback round on an open GitHub PR: inspect feedback and failing checks, triage each item with approval, fix, commit, push, reply (with opt-in thread resolution), and re-watch CI. Never merges, polls for new rounds, or re-requests review.
+One approval-gated feedback round on an open PR (GitHub) or MR (GitLab). Never merges, polls for new rounds, or re-requests review.
 
 **User prompts:** use the question tool (`AskQuestion`/`AskUserQuestion`/`ask_user_question`) when available; otherwise ask conversationally.
 
 ## Preconditions
 
 - User explicitly asked to address PR feedback (never edit, commit, push, reply, rerun CI, or resolve threads unprompted).
-- Use `gh` for all GitHub operations (`jq` is also required by `pr-feedback.sh`). If `gh` is unavailable or unauthenticated, inform the user and stop.
+- Run `bash <skill-dir>/../commit/scripts/forge.sh` first (`<skill-dir>`: absolute directory of this `SKILL.md`). Stop unless `auth=yes`, naming the CLI to install or log in to; on `forge=unknown`, ask for `NNG_FORGE=github|gitlab`.
+- **`forge=gitlab`** → read [gitlab.md](../create-pr/gitlab.md), use its commands for every `gh` one here, and run `mr-feedback.sh` instead of `pr-feedback.sh`.
 
 ## Workflow
 
 ### 1. Inspect (parallel)
 
-`<skill-dir>` is the absolute directory of this `SKILL.md`. Run in parallel (pass `<n>` if the user gave `#PR` or `<n>`, else omit):
+Run in parallel (pass `<n>` if the user gave `#PR` or `<n>`, else omit):
 
 ```bash
 bash <skill-dir>/../commit/scripts/git-preflight.sh state
@@ -40,7 +41,7 @@ Check `git-preflight.sh state`:
 - `default=` non-empty and `branch=` equals `default=` → **stop** (never push to the default branch).
 - `clean=no` → ask the user to run `/commit` (or clean the tree) first and **stop**.
 
-Check `pr-feedback.sh` JSON (`pr`, `threads`, `reviews`, `comments`, `checks`, `truncated`):
+Check the feedback JSON (`pr`, `threads`, `reviews`, `comments`, `checks`, `truncated`):
 
 - Non-zero exit → report the error and **stop**.
 - `pr.state` must be `OPEN`; otherwise report and **stop**.
@@ -55,7 +56,7 @@ Use numeric `pr.number` as `<n>` below. Read relevant local files and diff (`git
 
 ### 2. Triage table
 
-Before proposing actions for failing `checks`, investigate each failure per the failure steps in [../gh-create-pr/ci-triage.md](../gh-create-pr/ci-triage.md): when `run_id` is non-null, deduplicate by unique `run_id` before fetching failed logs (`gh run view <run_id> --log-failed`), identify the failing step/error, and classify PR-caused vs pre-existing/flaky. When `run_id` is `null`, report `name`, `state`, and `link` without non-`gh` fetches.
+Before proposing actions for failing `checks`, investigate each failure per the failure steps in [../create-pr/ci-triage.md](../create-pr/ci-triage.md): when `run_id` is non-null, deduplicate by unique `run_id` before fetching failed logs (`gh run view <run_id> --log-failed`), identify the failing step/error, and classify PR-caused vs pre-existing/flaky. When `run_id` is `null`, report `name`, `state`, and `link` without non-`gh` fetches.
 
 Present one table with one row per unresolved thread, review, top-level comment, and failing check (read each thread's full `comments[]` sequence for context):
 
@@ -152,13 +153,12 @@ Report every posted URL (`.html_url` from `gh api`; stdout URL from `gh pr comme
 
 ### 7. Re-watch CI
 
-After a Step 5 push or a CI rerun, follow [../gh-create-pr/ci-triage.md](../gh-create-pr/ci-triage.md) for `<n>` (respecting its approval rules — never auto-fix, auto-commit, or auto-push on new failures). If no push or rerun occurred, skip and note current check status.
+After a Step 5 push or a CI rerun, follow [../create-pr/ci-triage.md](../create-pr/ci-triage.md) for `<n>` (respecting its approval rules — never auto-fix, auto-commit, or auto-push on new failures). If no push or rerun occurred, skip and note current check status.
 
 ### 8. Next steps
 
 - Non-trivial fixes → suggest `/critique change` to review the fix diff.
-- Next review round → re-run `/gh-address-review` (with optional `#PR`).
-- Stop here — the user merges manually.
+- Next review round → re-run `/address-review` (with optional `#PR`).
 
 ## Safety (never)
 
@@ -167,5 +167,5 @@ After a Step 5 push or a CI rerun, follow [../gh-create-pr/ci-triage.md](../gh-c
 - Never resolve a review thread by default (opt-in per thread only at the Step 6 gate).
 - Never `git commit --amend`, `git push --force` / `--force-with-lease`, or skip hooks (`--no-verify`).
 - Never merge the PR (`gh pr merge`), push to the default branch, or auto-pull/rebase on a rejected push.
-- Never access GitHub outside `gh` (no `curl`, raw tokens, or alternate API clients).
+- Never access the forge outside `gh`/`glab` (no `curl` or raw tokens).
 - Never commit secrets/credentials (`.env`, tokens, keys) or modify `git config`.

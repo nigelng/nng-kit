@@ -1,5 +1,7 @@
 # CI watch and triage
 
+On GitLab, use the CI commands and status rules in [gitlab.md](gitlab.md) in place of the `gh` ones below.
+
 Callers may restrict this procedure (for example, `conduct`'s report-only finish forbids fixes, commits, pushes, and reruns).
 
 CI checks are triggered by the push and/or PR creation. After the PR exists:

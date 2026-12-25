@@ -24,6 +24,7 @@ Personal roots and space names are **not** part of this spec. Code selects a bac
 | Backend | Status | `atomic_create` | Conflict signal |
 | --- | --- | --- | --- |
 | `dropbox` | implemented | yes, via MCP `create_file` only | `[ALREADY_EXISTS]` |
+| `gdrive` | implemented | yes, via `relay-drive.sh create-lock` only | exit 3, `CONFLICT` |
 | `onedrive` | planned / unverified | no, until the mapping below is verified | 409 `nameAlreadyExists` (planned) |
 | any other value | unimplemented | no | — |
 
@@ -38,7 +39,8 @@ Pick the backend from the environment before any remote call (process env; `~/.c
 - `$RELAY_ROOT` set — backend is `$RELAY_BACKEND`, or `dropbox` when `$RELAY_BACKEND` is unset.
 - `$RELAY_ROOT` unset and `$RELAY_DROPBOX_ROOT` set — backend `dropbox`, root `$RELAY_DROPBOX_ROOT`. That name is a deprecated alias.
 - Neither root set — repo-only.
-- Backend `onedrive`, or any value other than `dropbox` — repo-only. Name the backend in the message.
+- Backend `gdrive` — `$RELAY_ROOT` is the Drive **folder id** of the root, not a path. The folder must be in My Drive; shared drives are not supported. Set `$RELAY_BACKEND=gdrive`; it is never a default.
+- Backend `onedrive`, or any other value — repo-only. Name the backend in the message.
 
 ## Repo-only
 
@@ -80,6 +82,48 @@ On tools without the Dropbox MCP `create_file` tool, remote access is read-only:
 - `/relay:save` writes the repo file only; the mirror step is refused with the message, and the handoff stays repo-only.
 - `/relay:discard` discards the repo file only after the usual confirm; no remote lock, `move`, or `delete`.
 - Unmirrored repo files are unchanged.
+
+## Google Drive
+
+Implemented through the Google Workspace CLI (`gws`) and one helper. Run it, do not source it; `<relay-plugin>` is the plugin directory (`../..` from a skill's own directory). Pass the resolved root in the environment:
+
+```bash
+RELAY_ROOT="$root" bash <relay-plugin>/scripts/relay-drive.sh <operation> …
+```
+
+This section replaces every Dropbox call and Dropbox MCP condition in the skills. Where a skill asks whether MCP `create_file` is available, ask instead whether `relay-drive.sh check` exits 0. `dbxcli` and the Dropbox MCP never touch a `gdrive` root. Claims work on every surface that has `gws` logged in, including Devin, Grok and agy.
+
+| Operation | Call |
+| --- | --- |
+| `create_if_absent`, pending file | `create-pending <id>__<slug>.r<rev>.md <body-file>` |
+| `create_if_absent`, lock | `create-lock <id>.lock "<body>"` or `create-lock <id>.r<rev>.lock "<body>"` |
+| `list` | `list pending`, `list archive`, `list locks` (all pages, one name per line) |
+| `read` | `read pending <name>`, `read archive <name>`, `read-readme` |
+| `move` | `move <pending-name> <state>-<pending-name>` |
+| `delete` | `delete archive <name>`, `delete locks <name>` (moves to the Drive trash) |
+| `create_folder` | `ensure-folders` |
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Done. For `create-lock`: this surface owns the claim. |
+| 2 | Refused: bad name, bad root, or a pending file that cannot be claimed. Show the message. For a mirrored handoff, use the "twin can't be claimed" confirm. |
+| 3 | **The conflict signal.** |
+| 4 | Unknown: API or network error, or an unfinished listing. Stop that step; never treat it as success or as a conflict. |
+| 5 | `gws` or `jq` is missing, or `gws` is not logged in. Remote access is read-only at best (below). |
+
+### Why the claim is atomic
+
+Drive allows several files with one name in a folder, so a create by name never conflicts. File ids are unique: a create with a pre-generated id that is already used returns HTTP 409. `create-pending` requests two ids from Drive and stores them on the pending file as the properties `relayLock` (terminal lock, the same for every rev) and `relayNextLock` (this rev's edit lock). All claimants create the lock with that one id, so one succeeds and the rest get 409.
+
+- Create pending and lock files with `relay-drive.sh` only. A file added by hand, by a connector or by a plain `gws` upload has no lock id and cannot be claimed (exit 2).
+- A lock whose create timed out may exist. Trying again then reports a conflict: at most the handoff is lost, it never runs twice.
+- `relay-drive.sh probe` tests this on the real root: eight parallel creates with one id, then it trashes the probe file. Run it once per root before relying on claims.
+
+### Without `gws`
+
+A Google Drive connector or MCP server may stand in for `list` and `read` only (`search_files` with `parentId = '<folder-id>'`, following `nextPageToken`, then `read_file_content`). Do not claim, mirror, edit, move or delete through it: what its `create_file` does with an id already in use is undocumented. Say `remote claim needs the gws CLI`, then follow the read-only behaviour in § Without the Dropbox MCP with that message.
+
+claude.ai chat stays on Dropbox: it cannot pick up a handoff mirrored to Drive.
 
 ## OneDrive
 

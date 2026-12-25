@@ -1,21 +1,21 @@
 ---
-name: gh-draft-release
+name: draft-release
 description: >-
   Stash WIP, sync to the default branch, check unreleased commits, and create a
-  draft GitHub Release with notes. Differs from gh-tag-release, which dates the
+  draft GitHub Release with notes. Differs from tag-release, which dates the
   changelog and pushes a tag to trigger publish CI. Args: none required. Use when
   the user asks to draft a release, create release notes, or mentions
-  /gh-draft-release.
+  /draft-release.
 disable-model-invocation: true
 ---
 
-# gh-draft-release
+# draft-release
 
 **User prompts:** the question tool (`AskQuestion`/`AskUserQuestion`/`ask_user_question`) when available; otherwise ask conversationally.
 
-**When to use this vs `/gh-tag-release`:**
-- `/gh-draft-release` (this skill) — create a **draft** GitHub Release with generated notes from unreleased commits. Does **not** push a tag or trigger publish. User publishes the draft manually.
-- `/gh-tag-release` — push a git tag on `<default>` (after CI is green) to trigger the publish workflow. Does **not** create a GitHub Release draft; the publish workflow handles the release.
+**When to use this vs `/tag-release`:**
+- `/draft-release` (this skill) — create a **draft** GitHub Release with generated notes from unreleased commits. Does **not** push a tag or trigger publish. User publishes the draft manually.
+- `/tag-release` — push a git tag on `<default>` (after CI is green) to trigger the publish workflow. Does **not** create a GitHub Release draft; the publish workflow handles the release.
 
 ## Preconditions
 
@@ -39,7 +39,7 @@ Use `default=` as `<default>`. If it is empty, stop and ask. Do **not** hardcode
 `<orig>` is `branch=` from step 0 (restored after the draft). `clean=no` → offer stash only. `clean=yes` → proceed (still keep `<orig>`). Prefer **stash** on every branch (including feature branches):
 
 ```bash
-git stash push -m "gh-draft-release-wip"
+git stash push -m "draft-release-wip"
 ```
 
 Do **not** create a WIP commit. If no changes, proceed.

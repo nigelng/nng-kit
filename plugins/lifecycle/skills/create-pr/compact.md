@@ -9,7 +9,7 @@ Skip the compaction offer silently and continue to `SKILL.md` step 4c if any of 
 - `clean=no` (from step 1 `git-preflight.sh state`).
 - `refs/remotes/origin/<branch>` exists (`git rev-parse --verify --quiet refs/remotes/origin/<branch>`) and `git rev-list --count HEAD..refs/remotes/origin/<branch>` is greater than 0.
 - Step 4 did not just create the branch **and** `upstream=` is not `none`, not `origin/<branch>`, and not `origin/<default>` (avoids mis-targeting a branch that tracks another remote or a differently-named remote branch).
-- The repository only allows squash merges: run `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed`. If both `mergeCommitAllowed` and `rebaseMergeAllowed` are `false`, skip the offer.
+- The repository only allows squash merges (GitLab: see `gitlab.md`): run `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed`. If both `mergeCommitAllowed` and `rebaseMergeAllowed` are `false`, skip the offer.
 
 ## 2. Propose commit groups
 

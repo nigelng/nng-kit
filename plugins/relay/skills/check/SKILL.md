@@ -40,7 +40,7 @@ if [ -n "${RELAY_ROOT:-}" ]; then
   root="$RELAY_ROOT"
   backend="${RELAY_BACKEND:-dropbox}"
   case "$backend" in
-    dropbox) relay_status="on" ;;
+    dropbox | gdrive) relay_status="on" ;;
     onedrive) relay_status="not-implemented" ;;
     *) relay_status="unknown-backend" ;;
   esac
@@ -59,13 +59,13 @@ printf 'backend=%s status=%s root=%s\n' \
   "${backend:-none}" "$relay_status" "$([ -n "$root" ] && echo set || echo unset)"
 ```
 
-Without the Dropbox MCP `create_file` tool, follow storage.md § Without the Dropbox MCP.
+Backend `gdrive`: follow storage.md § Google Drive for every remote call. Backend `dropbox` without the MCP `create_file` tool: follow storage.md § Without the Dropbox MCP.
 
 Print one **resolver status** line from that output. You may show the resolved root value from the environment. Do not invent a path.
 
 | `status` | Status line |
 | --- | --- |
-| `on` | `backend=dropbox status=on` — remote `list` allowed on the root. |
+| `on` | `backend=<backend> status=on` — remote `list` allowed on the root. |
 | `deprecated-alias` | `backend=dropbox status=deprecated-alias` — same remote behaviour as `on`, plus one nudge: set `$RELAY_ROOT` (the alias `$RELAY_DROPBOX_ROOT` is deprecated). |
 | `off` | `status=off` — no root; repo-only. No remote calls. |
 | `not-implemented` | Name the backend. Not implemented; repo-only. No remote calls. |
@@ -229,7 +229,7 @@ Use the `status` from Step 1.
 - **`off`, `not-implemented`, `unknown-backend`, or `invalid-root`** → no remote calls. Repeat the repo-only reason (no root, backend not implemented, unknown backend — name it, or invalid root env value). Stop the remote section.
 - **`on` or `deprecated-alias`** → use the `<root>/locks/` and `<root>/pending/` filenames already listed in Step 3. If Step 3 did not list (no `mirror:`), `list` those two folders now. Filenames only, pagination to the end. Do not list a folder twice.
 
-Call `list` the way storage.md maps it for backend `dropbox`: MCP `list_folder`, following `cursor` / `has_more` to the end. When that MCP tool is unavailable, `dbxcli` may run `list`. Do not use `dbxcli` as a claim. An unfinished listing is **unknown**.
+Call `list` the way storage.md maps it for backend `dropbox`: MCP `list_folder`, following `cursor` / `has_more` to the end. When that MCP tool is unavailable, `dbxcli` may run `list`. For `gdrive`: `relay-drive.sh list`. Do not use `dbxcli` as a claim. An unfinished listing is **unknown**.
 
 - **Listing failed** → "root set; listing failed → counts unknown."
 - **Both lists finished** → from filenames only:

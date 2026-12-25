@@ -20,7 +20,7 @@ if [ -n "${RELAY_ROOT:-}" ]; then
   root="$RELAY_ROOT"
   backend="${RELAY_BACKEND:-dropbox}"
   case "$backend" in
-    dropbox) relay_status="on" ;;
+    dropbox | gdrive) relay_status="on" ;;
     onedrive) relay_status="not-implemented" ;;
     *) relay_status="unknown-backend" ;;
   esac
@@ -39,13 +39,13 @@ printf 'backend=%s status=%s root=%s\n' \
   "${backend:-none}" "$relay_status" "${root:-unset}"
 ```
 
-Without the Dropbox MCP `create_file` tool, follow storage.md § Without the Dropbox MCP.
+Backend `gdrive`: follow storage.md § Google Drive for every remote call. Backend `dropbox` without the MCP `create_file` tool: follow storage.md § Without the Dropbox MCP.
 
 Refuse `root` when the value contains a newline. Do not word-split it. It is a configured path, not a listing result.
 
 | `status` | Remote behaviour |
 | --- | --- |
-| `on` | Active root is `<root>`. Dropbox calls below. |
+| `on` | Active root is `<root>`. Calls below for `dropbox`; storage.md § Google Drive for `gdrive`. |
 | `deprecated-alias` | Same as `on`. Nudge once to set `$RELAY_ROOT` instead of the deprecated alias. |
 | `off` | Repo-only. No remote calls. Say that no root is set. |
 | `not-implemented` | Repo-only. Name the backend. No remote calls, including no Dropbox calls. |
@@ -71,7 +71,7 @@ Name operations the way storage.md does. For backend `dropbox` the calls are:
 
 `dbxcli` may run `list` and `read` when the MCP tool for that operation is unavailable. `dbxcli` `move`, `delete`, `create_folder`, and pending-file writes apply only when the Dropbox MCP `create_file` tool is available; when it is absent, remote writes are refused per storage.md § Without the Dropbox MCP. Discover the subcommand with `dbxcli … --help --output=json`, then pass `--output=json`. Pass each path as its own argument after `--`. A `dbxcli` write is **not** `create_if_absent` and is not a conflict signal.
 
-Lock files (`locks/*.lock`, including rev locks) are created only with MCP `create_file`. When a step needs a lock and MCP `create_file` is unavailable, stop that step. Do not invent a lock with `dbxcli`.
+Dropbox lock files (`locks/*.lock`, including rev locks) are created only with MCP `create_file`. When a step needs a lock and MCP `create_file` is unavailable, stop that step. Do not invent a lock with `dbxcli`.
 
 A generic error is not a conflict. Only the backend conflict signal means the path already existed. Any other failure is unknown: stop that step and do not guess.
 

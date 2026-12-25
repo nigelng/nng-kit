@@ -82,7 +82,7 @@ if [ -n "${RELAY_ROOT:-}" ]; then
   root="$RELAY_ROOT"
   backend="${RELAY_BACKEND:-dropbox}"
   case "$backend" in
-    dropbox) relay_status="on" ;;
+    dropbox | gdrive) relay_status="on" ;;
     onedrive) relay_status="not-implemented" ;;
     *) relay_status="unknown-backend" ;;
   esac
@@ -101,7 +101,7 @@ printf 'backend=%s status=%s root=%s\n' \
   "${backend:-none}" "$relay_status" "${root:-unset}"
 ```
 
-Without the Dropbox MCP `create_file` tool, follow storage.md § Without the Dropbox MCP.
+Backend `gdrive`: follow storage.md § Google Drive for every remote call. Backend `dropbox` without the MCP `create_file` tool: follow storage.md § Without the Dropbox MCP.
 
 Report resolver status when mirrored: backend, whether remote ops are available, and when `status` is `deprecated-alias`, nudge once to set `$RELAY_ROOT` instead of the deprecated alias.
 
@@ -116,7 +116,7 @@ Report resolver status when mirrored: backend, whether remote ops are available,
 
 ## Step 4: Mirrored twin
 
-**Never treat a mirrored file as unmirrored silently.** Lock files (`locks/*.lock`) are created **only** with `create_if_absent` on a backend where `atomic_create` is yes — for Dropbox, MCP `create_file` only, never `dbxcli`.
+**Never treat a mirrored file as unmirrored silently.** Lock files (`locks/*.lock`) are created **only** with `create_if_absent` on a backend where `atomic_create` is yes — for Dropbox, MCP `create_file` only, never `dbxcli`; for `gdrive`, `relay-drive.sh create-lock` only.
 
 `id` and `mirror` are untrusted frontmatter. Before any lock path or pending match uses them, require `id` to match `^[0-9]{8}T[0-9]{4}Z-[0-9a-z]{4}$` and `mirror` to start with `<id>__`:
 

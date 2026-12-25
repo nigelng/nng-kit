@@ -59,7 +59,7 @@ from frontmatter. Example placeholders only:
 | `/relay:discard` | Confirm and discard without acting (`disable-model-invocation`) |
 
 Claim and conflict detection use remote `create_if_absent` where the backend
-supports it (see [storage.md](references/storage.md)). Moves and deletes are
+supports it (Dropbox and Google Drive; see [storage.md](references/storage.md)). Moves and deletes are
 eventual cleanup.
 
 ## Environment
@@ -70,8 +70,8 @@ keys, literal values — no expansion; the environment always wins). The file is
 
 | Variable | Role |
 | --- | --- |
-| `RELAY_BACKEND` | `dropbox` (default when `RELAY_ROOT` is set) or `onedrive` (repo-only until implemented) |
-| `RELAY_ROOT` | Active remote root folder |
+| `RELAY_BACKEND` | `dropbox` (default when `RELAY_ROOT` is set), `gdrive`, or `onedrive` (repo-only until implemented) |
+| `RELAY_ROOT` | Active remote root: a folder path for `dropbox`, a folder **id** for `gdrive` |
 | `RELAY_DROPBOX_ROOT` | **Deprecated alias** for `RELAY_ROOT` when backend is Dropbox; skills nudge you toward `RELAY_ROOT` |
 
 Example shape:
@@ -114,6 +114,29 @@ The Dropbox MCP tools are only available in Claude Code. On Devin, Grok Build an
 agy, remote access is read-only via `dbxcli` (`ls`/`get` for list and read);
 claims, mirror writes, folder create, move and delete are refused — see
 [storage.md](references/storage.md#without-the-dropbox-mcp-devin-grok-agy).
+
+### Google Drive (`RELAY_BACKEND=gdrive`)
+
+Needs the [Google Workspace CLI](https://github.com/googleworkspace/cli) (`gws`,
+in nixpkgs as `gws`) and `jq`. It works on every surface that can run `gws`, not
+only Claude Code. The claude.ai chat skill cannot read it. A Google Drive
+connector alone is read-only for relay; see
+[storage.md](references/storage.md#google-drive) for why.
+
+```bash
+gws auth setup            # once: creates the OAuth client (needs gcloud)
+gws auth login -s drive
+# Create the root and copy the id it prints (or use the id of an
+# existing My Drive folder; shared drives are not supported):
+gws drive files create --params '{"fields":"id"}' \
+  --json '{"name":"Relay","mimeType":"application/vnd.google-apps.folder"}'
+export RELAY_BACKEND=gdrive RELAY_ROOT=<folder-id>
+bash scripts/relay-drive.sh ensure-folders
+bash scripts/relay-drive.sh probe   # expect: ok: claims are atomic
+```
+
+Handoffs already pending in another backend are not copied. Pick them up or
+discard them before switching.
 
 ### OneDrive (`RELAY_BACKEND=onedrive`)
 
@@ -163,6 +186,7 @@ nix shell nixpkgs#bats --command bats tests   # bats suite
 bash tests/orphan-scan.sh                    # orphan-scan fixture; exits 0 and prints the expected orphans
 bash tests/import-frontmatter.sh             # frontmatter import fixture
 bash tests/no-mcp-contract.sh                # dbxcli writes gated on the Dropbox MCP
+bash tests/drive-backend.sh                   # Google Drive claims against a fake gws
 bash tests/env-snippet.sh                    # RELAY_* env snippet copies (needs zsh)
 ```
 

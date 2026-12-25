@@ -83,9 +83,9 @@ flowchart TB
     direction LR
     Commit["/commit<br/>Conventional Commit"]
     Retro["/retro<br/>lessons · decisions"]
-    PR["/gh-create-pr<br/>Distil & Drop gate · CI"]
-    Addr["/gh-address-review<br/>triage · fix · reply · CI"]
-    Rel["/gh-draft-release<br/>or /gh-tag-release"]
+    PR["/create-pr<br/>Distil & Drop gate · CI"]
+    Addr["/address-review<br/>triage · fix · reply · CI"]
+    Rel["/draft-release<br/>or /tag-release"]
 
     Commit --> PR --> Addr --> Rel
     Commit -. "Distil & Drop" .-> Retro
@@ -115,10 +115,10 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 
 | Plugin | Version | What it is | Docs |
 | --- | --- | --- | --- |
-| `lifecycle` | 0.33.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
+| `lifecycle` | 0.34.0 | Idea → shipped skill chain (`conduct` + 10 composable skills) | [LIFECYCLE.md](plugins/lifecycle/LIFECYCLE.md) |
 | `delegate` | 0.24.8 | Hands plan waves to Grok Build (`grok`), Antigravity (`agy`), or Devin (`devin`) CLIs while Claude Code gates and reviews | [delegate/README.md](plugins/delegate/README.md) |
 | `exec-observe` | 0.8.0 | Live `/exec` pane, status line, and `/exec history` for `delegate` runs (never in model context) | [exec-observe/README.md](plugins/exec-observe/README.md) |
-| `relay` | 0.6.1 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
+| `relay` | 0.7.0 | Cross-surface handoff (`save` / `pickup` / `check` / `discard` + `SessionStart` hook) | [relay/README.md](plugins/relay/README.md) |
 | `next-steps` | 1.3.0 | After each turn, up to three likely next prompts above the input; 1/2/3 drafts one, 0 dismisses. Claude Code only. Apache-2.0 (from Anthropic's claude-plugins-community), not covered by the kit's MIT licence | [next-steps/README.md](plugins/next-steps/README.md) |
 
 ### `lifecycle` skills
@@ -128,16 +128,16 @@ Full stage contracts, overrides, unattended worker rules, guardrail policy, and 
 | `conduct` | Orchestrates Stages 1–6 with Gate A & Gate B (`gate_b_sha`), up-front finish mode, optional `delegate=run` checkpoint loop, and **Continue unattended** (`mid` worker in a sibling worktree via `worktree.sh` / `launch.sh` / `status.sh`; with the headless launcher, `queue.sh` runs approved plans one at a time) | Brainstorms, plans, working tree; git branch/commits/push/PR; unattended: sibling worktree + `.claude/tmp/conduct-<run-id>.json` | Per finish mode (`push`, `pr`, `commit`, `none`) + `delegate=run` checkpoints; unattended finishes per `relax.unattendedFinish` (`pr` opens draft PR); never to default branch |
 | `brainstorm` | Goal brief, feasibility read, roadmap, **Decisions** + `/make-plan` handoff prompt | `docs/brainstorms/**` | Never |
 | `make-plan` | Structured plan with Execution map v2, `## Dispatch`, lint + `plan_sha` stamp | `docs/plans/**` | Never |
-| `critique` | Independent review of a plan (`top-critique`) or change (`--depth quick\|standard\|deep`, mid verifier gate + closing top + security pass) | Plan file or working tree | Never |
+| `critique` | Independent review of a plan (`top-critique`) or change (working tree, commit, range, or GitHub PR / GitLab MR number; `--depth quick\|standard\|deep`, mid verifier gate + closing top + security pass) | Plan file or working tree | Never |
 | `execute-plan` | Runs v2 map waves through subagents, mid + top independent review, `plan-status.sh` audit, `delegate-verify.sh` Verification | Working tree + plan audit metadata | Never by default (standalone local auto-commit only with opt-in `relax.executePlanCommit`) |
 | `commit` | Conventional Commit (optional version / `CHANGELOG.md` bump) after approval | Local git history | Commits only |
 | `retro` | 1–3 one-line lessons from a plan's runs via `lessons.sh` (capped), plus a decision record (ADR) naming the plan's `refs/plan-archive/<slug>` and, for a mistake that could recur, an `Enforce:` follow-up | `docs/lessons.md`, `docs/decisions/<slug>.md` | Never |
-| `gh-create-pr` | Planning-artifacts gate (Distil & Drop / Drop / Keep plans, Keep/Drop relay files; dropped plans archived to `refs/plan-archive/<slug>`), branch, optional commit compaction, push, PR via `gh`, CI watch | Remote branch + PR | After approval (separate approvals for pushing archive refs, compaction, and `--force-with-lease` on a pushed branch) |
-| `gh-address-review` | Triage PR feedback & failing CI, fix, commit, push, batch-approved replies, opt-in thread resolve, CI re-watch | Working tree, remote branch + PR replies | After approval |
-| `gh-draft-release` | Draft GitHub Release with generated notes (no tag/publish) | Draft release | After approval |
-| `gh-tag-release` | Date `CHANGELOG.md` and push a release tag to trigger publish CI | Tag + publish CI | After approval |
+| `create-pr` | Planning-artifacts gate (Distil & Drop / Drop / Keep plans, Keep/Drop relay files; dropped plans archived to `refs/plan-archive/<slug>`), branch, optional commit compaction, push, PR via `gh` or MR via `glab`, CI watch | Remote branch + PR | After approval (separate approvals for pushing archive refs, compaction, and `--force-with-lease` on a pushed branch) |
+| `address-review` | Triage GitHub PR or GitLab MR feedback & failing CI, fix, commit, push, batch-approved replies, opt-in thread resolve, CI re-watch | Working tree, remote branch + PR replies | After approval |
+| `draft-release` | Draft GitHub Release with generated notes (no tag/publish) | Draft release | After approval |
+| `tag-release` | Date `CHANGELOG.md` and push a release tag to trigger publish CI (GitHub or GitLab) | Tag + publish CI | After approval |
 
-Bookkeeping that must not depend on model prose runs through deterministic bash scripts (`plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, `delegate-skill.sh`, `worktree.sh`, `launch.sh`, `queue.sh`, `conduct/scripts/status.sh`, `pr-artifacts.sh`, `pr-compact.sh`, `git-preflight.sh`, `pr-feedback.sh`, `lessons.sh`). `execute-plan` ships synced copies of `plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, and `tiers.json` so lifecycle-only installs work without `delegate`.
+Bookkeeping that must not depend on model prose runs through deterministic bash scripts (`plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, `delegate-skill.sh`, `worktree.sh`, `launch.sh`, `queue.sh`, `conduct/scripts/status.sh`, `pr-artifacts.sh`, `pr-compact.sh`, `git-preflight.sh`, `forge.sh`, `pr-feedback.sh`, `mr-feedback.sh`, `lessons.sh`). `execute-plan` ships synced copies of `plan-status.sh`, `delegate-verify.sh`, `tiers.sh`, and `tiers.json` so lifecycle-only installs work without `delegate`.
 
 ## Install
 
@@ -153,7 +153,20 @@ claude plugin install exec-observe@nng-kit
 claude plugin install next-steps@nng-kit
 ```
 
+**Upgrading to lifecycle 0.34.0:** `gh-create-pr`, `gh-address-review`, `gh-tag-release` and `gh-draft-release` are now `create-pr`, `address-review`, `tag-release` and `draft-release`. The old names no longer work. If you symlinked or vendored the old folders, remove them and link the new ones.
+
 Plugin skills are namespaced: `/lifecycle:conduct`, `/lifecycle:make-plan`, `/relay:save`, `/delegate:execute-via-grok`, …
+
+### Tools: pick one per group
+
+No single service is required, but each group needs at least one:
+
+| Group | Pick at least one | Needed for |
+| --- | --- | --- |
+| **Code host** | [`gh`](https://cli.github.com) for GitHub, or [`glab`](https://docs.gitlab.com/cli/) for GitLab, logged in | `create-pr`, `address-review`, `tag-release`, `critique change <n>`, `conduct` with `finish=pr`. `draft-release` needs `gh`. The skills pick the CLI from the `origin` remote, so install the one your repos use |
+| **Handoff storage** | Dropbox (its MCP server in Claude Code), or Google Drive through [`gws`](https://github.com/googleworkspace/cli), logged in | `relay` handoffs across devices and surfaces; set `RELAY_BACKEND` and `RELAY_ROOT` ([setup](plugins/relay/README.md#required-tools-per-backend)) |
+
+Without a code host CLI, planning, review and `commit` still work locally. Without handoff storage, `relay` keeps handoffs in the repo only. The bundled scripts also need `jq`.
 
 ### Other surfaces
 
@@ -292,7 +305,8 @@ Disabled tools exit `3` (`REFUSE:` on stderr) across `tiers.sh resolve`, `plan-s
 | `DELEGATE_TIMEOUT` / `DELEGATE_REVIEW_TIMEOUT` | `<n>[smh]` (defaults `90m` / `30m`) | Timeout ceilings for delegate execute and external review runs |
 | `DELEGATE_VERIFY_TIMEOUT` | integer seconds (default `900`) | Timeout ceiling for `delegate-verify.sh` commands |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` | `true` | Keep Homebrew as the sole updater for `agy` (passed through delegate clean env) |
-| `RELAY_BACKEND` / `RELAY_ROOT` | `dropbox` / path (unset = repo-only) | Enable remote handoff mirroring (process env or `~/.config/relay/env`) |
+| `NNG_FORGE` | `github` \| `gitlab` (default: detected from `origin`) | Pick `gh` or `glab` when a self-hosted host cannot be detected |
+| `RELAY_BACKEND` / `RELAY_ROOT` | `dropbox` / path, or `gdrive` / folder id (unset = repo-only) | Enable remote handoff mirroring (process env or `~/.config/relay/env`) |
 
 ### Subagent hosts
 

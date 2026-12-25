@@ -1,24 +1,25 @@
 ---
-name: gh-tag-release
+name: tag-release
 description: >-
-  Date the changelog and push a release tag to trigger publish CI. Differs from
-  gh-draft-release, which drafts a GitHub Release with notes. Args: none
-  required. Use when the user asks to tag a release, publish a version, or
-  mentions /gh-tag-release.
+  Date the changelog and push a release tag to trigger publish CI, on GitHub (gh)
+  or GitLab (glab). Differs from draft-release, which drafts a GitHub Release
+  with notes. Args: none required. Use when the user asks to tag a release, publish a version, or
+  mentions /tag-release.
 disable-model-invocation: true
 ---
 
-# gh-tag-release
+# tag-release
 
 Date the changelog and **push a release tag** to trigger publish CI. This is not
-`gh-draft-release`: that skill drafts a GitHub Release with notes via `gh`; this
+`draft-release`: that skill drafts a GitHub Release with notes via `gh`; this
 skill only dates the changelog and pushes a git tag (the publish workflow
 handles the release).
 
 ## Preconditions
 
 - User explicitly asked to tag a release (this skill does not push or tag on its own initiative).
-- Resolve the default branch with git only (see step 0). Use `gh` for CI wait and workflow-run listing. If `gh` is not available, **stop** at the CI wait step — do not skip it and tag anyway.
+- Resolve the default branch with git only (see step 0). The CI wait and run listing need the forge CLI that `forge.sh` (step 0) names: `gh` for GitHub, `glab` for GitLab. Without `auth=yes`, **stop** before any push — do not skip the CI wait and tag anyway. On `forge=unknown`, ask the user to set `NNG_FORGE=github|gitlab`.
+- **`forge=gitlab`** → read [gitlab.md](../create-pr/gitlab.md) (Rules, CI, Tag a release) and use its commands wherever this skill shows `gh`.
 
 ## Workflow
 
@@ -27,6 +28,7 @@ handles the release).
 `<skill-dir>` is the absolute directory of this `SKILL.md`.
 
 ```bash
+bash <skill-dir>/../commit/scripts/forge.sh
 bash <skill-dir>/../commit/scripts/git-preflight.sh state
 ```
 
@@ -69,7 +71,7 @@ Re-run `state` after any checkout in step 0. Use `ahead=` and `behind=` against 
 
 ### 3. Wait for CI to pass on the default branch
 
-Requires `gh`; if unavailable, stop here with a note — do not skip this step and tag.
+GitHub commands; on GitLab use the ones in `gitlab.md`.
 
 ```bash
 gh run list --branch <default> --commit "$(git rev-parse HEAD)"

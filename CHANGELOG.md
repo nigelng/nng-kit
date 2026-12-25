@@ -4,6 +4,29 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2026-12-25
+
+- lifecycle 0.34.0 (**breaking**): the four `gh-` skills lose their prefix:
+  `/gh-create-pr` is now `/create-pr`, `/gh-address-review` `/address-review`,
+  `/gh-tag-release` `/tag-release`, and `/gh-draft-release` `/draft-release`.
+  The old names no longer work.
+- lifecycle 0.34.0: `/create-pr`, `/address-review` and `/tag-release` now also
+  work on GitLab through `glab` (merge requests, discussions,
+  pipelines, tag pipelines). New `forge.sh` picks the forge from `origin`,
+  including SSH aliases and self-hosted hosts; set `NNG_FORGE=github|gitlab`
+  when it cannot tell. New `mr-feedback.sh` prints a GitLab MR's open threads,
+  comments, change requests and failed jobs in the `pr-feedback.sh` JSON shape.
+  Replies and descriptions are checked for lines GitLab would run as quick
+  actions (`/merge`, `/close`). `/conduct` with `finish=pr` checks the login of
+  the matching CLI. `/critique change` accepts a GitLab MR number (`123`, `#123`
+  or `!123`). `/draft-release` stays GitHub only.
+- relay 0.7.0: new `RELAY_BACKEND=gdrive`, which mirrors handoffs to a Google
+  Drive folder through the Google Workspace CLI (`gws`). `RELAY_ROOT` is the
+  Drive folder id. Claims use a file id reserved at save time, because Drive
+  allows duplicate names. Run `relay-drive.sh probe` once per root to test this
+  on your account. Without `gws`, a Drive connector can only list and read.
+  Dropbox behaviour is unchanged.
+
 ## 2026-12-23
 
 - lifecycle 0.33.0: approved plans can now run unattended one after another. New

@@ -177,7 +177,7 @@ If already pushed, never amend unless the user explicitly requests it (requires 
 
 After a successful commit:
 - Done — stop here (local commit only).
-- **Open a PR** — suggest `/gh-create-pr` to create a branch (if needed), push, and open a PR.
+- **Open a PR** — suggest `/create-pr` to create a branch (if needed), push, and open a PR.
 - **Review the change first** — suggest `/critique change` if the diff hasn't been reviewed yet.
 
 ## Safety (never)

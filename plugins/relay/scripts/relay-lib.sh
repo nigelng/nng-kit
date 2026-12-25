@@ -114,7 +114,8 @@ relay_branch_slug() {
 
 # Resolve remote storage from the environment. No network.
 # Prints backend<TAB>root<TAB>status.
-# RELAY_ROOT wins; empty RELAY_BACKEND defaults to dropbox (status on).
+# RELAY_ROOT wins; empty RELAY_BACKEND defaults to dropbox. dropbox and gdrive
+# are on (for gdrive the root is a Drive folder id).
 # Else RELAY_DROPBOX_ROOT → dropbox + deprecated-alias. Else off (repo-only).
 # onedrive → not-implemented; any other name → unknown-backend. Both are
 # repo-only: root is still printed, and the backend field names it.
@@ -130,7 +131,7 @@ relay_resolve_remote() {
     if [[ -z "$backend" ]]; then
       backend="dropbox"
     fi
-    if [[ "$backend" == "dropbox" ]]; then
+    if [[ "$backend" == "dropbox" || "$backend" == "gdrive" ]]; then
       status="on"
     elif [[ "$backend" == "onedrive" ]]; then
       status="not-implemented"

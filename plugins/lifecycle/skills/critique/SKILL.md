@@ -72,7 +72,7 @@ Parse the user's slash-command or message args. Change mode also takes `--depth 
 - `critique change [ref|range|#PR]` → **change mode**. Parse the ref per "Change mode — Resolve the diff" below.
 - `critique <path-or-ref>` (no keyword) → resolve the argument:
   - If it's an existing file path ending in `.md` under `docs/plans/` (or matches a plan file) and is not `*.notes.md` → **plan mode** with that path.
-  - If it looks like a commit-ish, range (`a..b`), or PR number (`#123` / `123`) → **change mode** with that ref.
+  - If it looks like a commit-ish, range (`a..b`), or PR/MR number (`#123` / `!123` / `123`) → **change mode** with that ref.
   - Otherwise → ask the user which mode they meant.
 
 ### No arguments — auto-detect
@@ -220,7 +220,7 @@ Using the ref from Step 1 (or auto-detected):
 
 - **Commit-ish** → `git show <ref>` / `git diff <ref>~1 <ref>`.
 - **Range** (`a..b`) → `git diff a..b`.
-- **PR number** → `gh pr diff` / `gh pr view` when `gh` is available.
+- **PR/MR number** → [change-review.md](change-review.md#pr-or-mr-number).
 - **No ref:** dirty tree → `git diff HEAD`; clean → `git show HEAD`.
 
 Resolve the base ref and changed-file list. Collect the intent inputs per [change-review.md](change-review.md#intent-inputs). Pass each review Task that base ref, the intent inputs and the criteria only. The Task runs `git diff <base>` itself (and lists untracked files when the review includes them). Do not paste the diff. If the diff is huge, the Task may start from `git diff --stat` and `Read` the hottest files — still require evidence before findings. On Devin the session runs these commands and the Task reads the files hosts.md has the session write.
@@ -318,7 +318,7 @@ defer. No multi-round security loop.
 - **Final verdict** from the last substantive review (not Ship as-is if
   blockers remain).
 - **Next:** plan → `/execute-plan <path>` or refine; change → tests, deferred,
-  `/commit`, `/gh-create-pr`.
+  `/commit`, `/create-pr`.
 
 ## Global constraints
 

@@ -190,7 +190,7 @@ Run the matching end-state row first (Status audit #3; after a delegate-dependen
 
 Then commit, **never push**: stage each path via `git add -- <path>` (**never** `git add -A` or `git add .`) for this run's changed files minus `docs/plans/**` (plan and `.notes.md` stay uncommitted), `docs/brainstorms/**`, `.claude/tmp/**`, and likely secrets (`.env*`, keys, credentials). Pre-existing or excluded content already in the index → no commit. Zero eligible paths → skip commit and say why (no empty commit). Message per `../commit/SKILL.md` rules. Hook rejection → stop; no retry, amend, or `--no-verify`. Print `policy: <relaxed list|none> (<source>)` and the commit SHA.
 
-Offer: `/critique change` · `/commit` · `/gh-create-pr` (clean tree / commits first). Otherwise (`relax.executePlanCommit` false or a condition fails), do not commit or push unless explicitly asked.
+Offer: `/critique change` · `/commit` · `/create-pr` (clean tree / commits first). Otherwise (`relax.executePlanCommit` false or a condition fails), do not commit or push unless explicitly asked.
 
 ## Constraints
 

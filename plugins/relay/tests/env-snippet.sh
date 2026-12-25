@@ -342,6 +342,7 @@ rm -f "$XDG/relay/env"
 # on
 each_status "status on: default backend" RELAY_ROOT=/remote/relay
 each_status "status on: explicit dropbox" RELAY_ROOT=/remote/relay RELAY_BACKEND=dropbox
+each_status "status on: gdrive" RELAY_ROOT=1AbCdEfGhIjKl RELAY_BACKEND=gdrive
 each_status "status on: empty RELAY_BACKEND" RELAY_ROOT=/remote/relay RELAY_BACKEND=
 each_status "status on: RELAY_ROOT beats alias" RELAY_ROOT=/remote/relay RELAY_DROPBOX_ROOT=/remote/alias
 each_status "status on: unlisted RELAY_* tab ignored" RELAY_ROOT=/remote/relay RELAY_UNKNOWN=$'/bad\ttab'

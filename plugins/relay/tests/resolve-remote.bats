@@ -55,6 +55,12 @@ assert_resolve() {
   assert_resolve $'s3\t/remote/relay\tunknown-backend'
 }
 
+@test "gdrive → status on, folder id printed" {
+  RELAY_ROOT="1AbCdEfGhIjKl"
+  RELAY_BACKEND="gdrive"
+  assert_resolve $'gdrive\t1AbCdEfGhIjKl\ton'
+}
+
 @test "onedrive → status not-implemented, root still printed" {
   RELAY_ROOT="/remote/relay"
   RELAY_BACKEND="onedrive"

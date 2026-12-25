@@ -152,7 +152,7 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        plan's `refs/plan-archive/<slug>` and SHA. Never
                                        commits; never edits the plan.
 
-/gh-create-pr                      planning-artifacts gate (Distil & Drop (default) /
+/create-pr                         planning-artifacts gate (Distil & Drop (default) /
   → pull request                      Drop / Keep per plan; Keep/Drop per relay file),
                                        archives dropped plans to a local parentless
                                        `refs/plan-archive/<slug>` commit and prints
@@ -161,25 +161,25 @@ For a visual overview of the lifecycle and how `/conduct` orchestrates it, see t
                                        (permalinks survive compaction); ensures a feature
                                        branch, optionally compacts noisy commits (`compact.md`,
                                        separate `--force-with-lease` approval if pushed),
-                                       pushes, opens a PR via `gh`, and watches CI
+                                       pushes, opens a PR (`gh`) or MR (`glab`), watches CI
                                        (investigates failures; does not auto-fix without
                                        approval; never deletes artifacts itself)
 
-/gh-address-review [#PR]           one approval-gated PR feedback round: inspects threads,
+/address-review [#PR]              one approval-gated PR feedback round: inspects threads,
   → fixes + replies + CI watch        reviews, comments, and failing CI (`pr-feedback.sh`),
                                        triages with approval, fixes, commits via `/commit`,
                                        pushes, posts batch-approved replies (opt-in thread
                                        resolution), and re-watches CI; never merges
 
-/gh-draft-release                  drafts a GitHub Release with generated notes from
+/draft-release                     drafts a GitHub Release with generated notes from
   → draft GitHub Release              unreleased commits; does not tag or publish
 
-/gh-tag-release                    dates the changelog and pushes a release tag to
+/tag-release                       dates the changelog and pushes a release tag to
   → git tag + publish CI              trigger the publish workflow; does not create a
                                        GitHub Release (the workflow does)
 ```
 
-`gh-draft-release` and `gh-tag-release` are alternatives, not a sequence — pick one
+`draft-release` and `tag-release` are alternatives, not a sequence — pick one
 depending on whether the repo's release process is "draft notes for manual publish"
 or "tag to trigger CI publish."
 
@@ -236,7 +236,7 @@ or "tag to trigger CI publish."
   **Small plans** in [skills/make-plan/drafting-rules.md](skills/make-plan/drafting-rules.md)
   records `Plan size: small` under Assumptions and skips the per-wave review
   lines plus the mid-tier review passes. Plans may be committed with the feature (`/commit`
-  when tracked-eligible); `/gh-create-pr` asks **Distil & Drop / Drop / Keep** per plan on the
+  when tracked-eligible); `/create-pr` asks **Distil & Drop / Drop / Keep** per plan on the
   branch so `main` does not accumulate stale plans. Dropped plans survive as a
   hidden `refs/plan-archive/<slug>` ref (pushed only after approval) and, via
   `/retro`, a durable `docs/decisions/` record.
@@ -348,7 +348,7 @@ User-only `/conduct` and `/execute-plan` policy lives under `.conduct` in `${NNG
 
 ## Guardrails carried by every skill in this chain
 
-- **No unapproved commits or pushes.** `/commit` and `/gh-create-pr`/`/gh-tag-release`
+- **No unapproved commits or pushes.** `/commit` and `/create-pr`/`/tag-release`
   standalone always present the exact change (message, branch, tag) for approval
   before acting. Under [`/conduct`](skills/conduct/SKILL.md), the up-front
   `finish=push`, `finish=pr` or `finish=commit` choice is the approval, subject to Gate B and the
@@ -356,7 +356,7 @@ User-only `/conduct` and `/execute-plan` policy lives under `.conduct` in `${NNG
   [`/execute-plan`](skills/execute-plan/SKILL.md) commits locally only when
   opt-in `relax.executePlanCommit` is `true` and all safety/cleanliness checks pass (never pushes).
   None of them ever commits or pushes to the default branch, bare-force-pushes (only
-  standalone `/gh-create-pr` uses pinned `--force-with-lease` after separate approval
+  standalone `/create-pr` uses pinned `--force-with-lease` after separate approval
   for a compacted branch), or commits on a dirty or deferred review.
 - **No scope creep past the plan.** Execute skills (`/execute-plan`,
   `/delegate:execute-via-grok`, `/delegate:execute-via-agy`, `/delegate:execute-via-devin`) implement only what `docs/plans/**` specifies; they do
@@ -424,9 +424,11 @@ delegate, so they run the copies under `skills/execute-plan/scripts/`.
 | `conduct/scripts/status.sh` | `/conduct`-only helper (not synced). `start` writes `.claude/tmp/conduct-<run-id>.started` (idempotent). `write --status <pr-opened\|pushed\|committed\|stopped\|failed> [--stage …] [--reason …] [--pr-url …] [--if-absent]` validates inputs/git state, writes `<worktree>/.claude/tmp/conduct-<run-id>.json` atomically, and fires `.conduct.headless.notify` detached when configured. `notify <json-file>` passes an absolute path to a regular file to the same hook (prints `started` when the hook was spawned, else nothing; a hook that cannot run only warns). Exit 2 on validation/usage, exit 3 on `REFUSE` (not a git work tree, missing worktree or `jq`, or `run_id` cannot be derived). |
 | `queue.sh` | `/conduct`-only helper (next to `conduct`, not synced). `add <plan> [--finish pr\|push\|commit] [--plan keep\|drop] [--start]`, `run`, `list [--all]`, `cancel <id>\|--all`; runs approved plans one at a time through `worktree.sh`, `launch.sh` and `status.sh` (see **Queue** under [Unattended /conduct](#unattended-conduct)). Exit 3 (`REFUSE`) when it cannot do what was asked (ineligible, duplicate or already started plan, missing `jq` or `perl`, no such item); exit 2 on usage. |
 | `tiers.sh` | Resolve tier pins from `tiers.json` beside it (`tools`, `host`, `order`, `delegates`, `runners`, `lists`, `launcher`, `policy`, `headless`, `resolve`, `validate`); exit 3 when no pin is usable (`launcher` reads `.conduct.launcher // "print"`; `policy` and `headless` read `.conduct.defaults`/`.conduct.relax` and `.conduct.headless` exclusively from `$OVERRIDE`, ignoring in-repo overrides as `ignored:in-repo` and exiting 2 on invalid schema). Source of truth in delegate; lifecycle copy next to `execute-plan`. |
-| `pr-artifacts.sh` | Read-only JSON for `/gh-create-pr`: added and modified plans (with `execution.status`), sibling notes at HEAD, relay files (`current_branch`, `mirror`), dropped plans (resolved SHA), and paths skipped for an unusual name. Never runs `git rm`. |
-| `pr-compact.sh` | Branch commit compaction for `/gh-create-pr`: `signals <default>` (read-only JSON: `commits`, `merges`, `net_zero`, `followups`, `offer`, `reason`) and `apply <default> <spec-file>` (git-plumbing rewrite preserving author metadata, writing backup ref `refs/backups/pr-compact/<branch>-<ts>` before updating `HEAD`; exit 3 `REFUSE` on dirty tracked tree/index, detached/default HEAD, merges, a malformed spec, empty groups, or an `@<file>` message that is a symlink or outside `<git-dir>/pr-compact`). |
-| `pr-feedback.sh` | Read-only JSON for `/gh-address-review`: open PR metadata, unresolved review threads, reviews, top-level comments, failing checks (with `run_id`), and truncation flag. |
+| `pr-artifacts.sh` | Read-only JSON for `/create-pr`: added and modified plans (with `execution.status`), sibling notes at HEAD, relay files (`current_branch`, `mirror`), dropped plans (resolved SHA), and paths skipped for an unusual name. Never runs `git rm`. |
+| `pr-compact.sh` | Branch commit compaction for `/create-pr`: `signals <default>` (read-only JSON: `commits`, `merges`, `net_zero`, `followups`, `offer`, `reason`) and `apply <default> <spec-file>` (git-plumbing rewrite preserving author metadata, writing backup ref `refs/backups/pr-compact/<branch>-<ts>` before updating `HEAD`; exit 3 `REFUSE` on dirty tracked tree/index, detached/default HEAD, merges, a malformed spec, empty groups, or an `@<file>` message that is a symlink or outside `<git-dir>/pr-compact`). |
+| `pr-feedback.sh` | Read-only JSON for `/address-review`: open PR metadata, unresolved review threads, reviews, top-level comments, failing checks (with `run_id`), and truncation flag. |
+| `mr-feedback.sh` | The same JSON for a GitLab merge request, through `glab`; `run_id` is a job id. |
+| `forge.sh` | Read-only `forge=`, `host=`, `cli=`, `auth=`, `repo=` (GitLab only) for `origin`, so the PR, release and `/critique change #PR` steps pick `gh` or `glab`. `NNG_FORGE` overrides detection. `draft-release` is GitHub only. |
 | `git-preflight.sh` | Read-only `key=value` facts for `/commit` and the release skills. |
 | `lessons.sh` | `summary`, `add`, `has`, and `read` for `/retro`. Caps: 500 bytes and 3 lessons per entry, 8 entries, 4096 bytes; exit 3 when over cap. |
 | `skill-budget.sh` | Own and closure bytes for each kit `SKILL.md`, checked against `scripts/nng-kit-skill-budgets.tsv`. |
@@ -466,7 +468,7 @@ delegate, so they run the copies under `skills/execute-plan/scripts/`.
 | `delegate:review` | Plan audit metadata on `docs/plans/**` (`plan-status.sh review` marks the final `top` row; log stanza only, no `runs:` entry) | Never (read-only review through the plan's Review runner; Claude Code only, in the `delegate` plugin) |
 | `commit` | Local git history | Commits only, after approval; never pushes |
 | `retro` | `docs/lessons.md` | Never |
-| `gh-create-pr` | Remote branch + PR; planning-artifacts gate on branch plans/relay; optional commit compaction (`compact.md`) | Pushes + opens PR, after approval (optional approved compaction via `pr-compact.sh`, plus separate `--force-with-lease` approval on a pushed branch); Keep/Drop (plans) or Keep/Discard (relay) — user runs `/commit` if dropping |
-| `gh-address-review` | Working tree, remote branch + PR replies / opt-in thread resolution | Commits via `/commit`, pushes, posts replies, and reruns CI only after separate approvals; never merges |
-| `gh-draft-release` | Draft GitHub Release | Creates a draft release, after approval |
-| `gh-tag-release` | Git tag + publish CI trigger | Tags + pushes, after approval per step |
+| `create-pr` | Remote branch + PR; planning-artifacts gate on branch plans/relay; optional commit compaction (`compact.md`) | Pushes + opens PR, after approval (optional approved compaction via `pr-compact.sh`, plus separate `--force-with-lease` approval on a pushed branch); Keep/Drop (plans) or Keep/Discard (relay) — user runs `/commit` if dropping |
+| `address-review` | Working tree, remote branch + PR replies / opt-in thread resolution | Commits via `/commit`, pushes, posts replies, and reruns CI only after separate approvals; never merges |
+| `draft-release` | Draft GitHub Release | Creates a draft release, after approval |
+| `tag-release` | Git tag + publish CI trigger | Tags + pushes, after approval per step |

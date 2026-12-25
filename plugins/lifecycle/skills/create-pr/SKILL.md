@@ -1,24 +1,25 @@
 ---
-name: gh-create-pr
+name: create-pr
 description: >-
-  Create a feature branch if on the default branch, push commits, open a PR via
-  gh CLI, and watch CI. Ask the user to run /commit first if the tree is dirty.
+  Create a feature branch if on the default branch, push commits, open a GitHub
+  PR (gh) or GitLab MR (glab), and watch CI. Ask the user to run /commit first if the tree is dirty.
   Gate plan and relay files on the branch (Distil & Drop, Drop or Keep) and
   stop without deleting or committing when any are dropped. Args: none
   required. Use when
-  the user asks to create a PR, open a pull request, push and PR, or mentions
-  /gh-create-pr.
+  the user asks to create a PR or MR, open a pull or merge request, push and PR, or mentions
+  /create-pr.
 disable-model-invocation: true
 ---
 
-# gh-create-pr
+# create-pr
 
 Create a pull request for the current changes: ensure a feature branch, optionally compact noisy history, push, open the PR, then watch CI. Does not commit or delete plan or relay files (step 4b compaction, when approved, rewrites commits). Archives dropped plans to local `refs/plan-archive/*` refs and pushes them only after a separate approval (step 4c). Ask the user to run `/commit` first if the tree is dirty. If they Distil & Drop or Drop a plan, or Discard a relay file, print the commands, ask them to commit, and stop.
 
 ## Preconditions
 
 - User explicitly asked to create a PR (this skill does not push or open PRs on its own initiative).
-- Use `gh` for all GitHub operations. If `gh` is not available, inform the user and stop.
+- `forge.sh` (step 1) picks the CLI: `gh` for GitHub, `glab` for GitLab. Stop unless it prints `auth=yes`: on `no-cli` or `no`, name the CLI to install or log in to; on `forge=unknown`, ask the user to set `NNG_FORGE=github|gitlab`.
+- **`forge=gitlab`** → read [gitlab.md](gitlab.md) now and use its commands wherever this skill or its guides show `gh`.
 
 ## Workflow
 
@@ -27,6 +28,7 @@ Create a pull request for the current changes: ensure a feature branch, optional
 `<skill-dir>` is the absolute directory of this `SKILL.md`. Run:
 
 ```bash
+bash <skill-dir>/../commit/scripts/forge.sh
 bash <skill-dir>/../commit/scripts/git-preflight.sh state
 git log -5 --oneline
 gh pr view --json url -q .url 2>/dev/null || echo "no-pr"
@@ -83,7 +85,7 @@ After step 4b, before step 5. When step 3 produced dropped plans with an `archiv
   - Multiple commits → primary commit's type+summary, or a combined summary of the main change.
 - **Body:**
   - Start with a `## Summary` bullet list derived from the commit messages (what changed and why).
-  - If step 3 kept any files or recovered any dropped-plan permalinks, add `## Planning artifacts` after the summary and before the test plan. One bullet per kept path (`<path> (kept)`), plans and relay files included; for each kept plan, also bullet the sibling path `notes` lists for it (`(kept)`). One bullet per dropped plan (notes siblings are removed via `git rm` with the plan, not separate permalinks), by its step 4c result, with `<url>` = `https://github.com/<owner>/<repo>/blob/<sha>/<path>` (`gh repo view --json nameWithOwner -q .nameWithOwner`; `<path>` has no leading slash):
+  - If step 3 kept any files or recovered any dropped-plan permalinks, add `## Planning artifacts` after the summary and before the test plan. One bullet per kept path (`<path> (kept)`), plans and relay files included; for each kept plan, also bullet the sibling path `notes` lists for it (`(kept)`). One bullet per dropped plan (notes siblings are removed via `git rm` with the plan, not separate permalinks), by its step 4c result, with `<url>` = `<repo-url>/blob/<sha>/<path>` (`gh repo view --json url -q .url`; `<path>` has no leading slash):
     - Archive pushed (or found on the remote): `<url with the archive SHA (the remote SHA when it differs)> (dropped)`.
     - Not pushed (declined, rejected, or never archived), step 4b did not compact: `<url with the dropped sha> (dropped, archive not pushed)`.
     - Not pushed, step 4b compacted: `<path> (dropped, history compacted)`, no permalink.
@@ -157,7 +159,7 @@ Follow [ci-triage.md](ci-triage.md) for `<PR-number>` after the PR exists.
 
 After the PR is open (and CI is green or the user accepted skipped checks):
 - Done — stop here; user merges manually.
-- After merge on `<default>`: suggest `/gh-tag-release` to tag and trigger the publish workflow, **or** `/gh-draft-release` to create a draft GitHub Release with notes (no tag/publish).
+- After merge on `<default>`: suggest `/tag-release` to tag and trigger the publish workflow, **or** (GitHub only) `/draft-release` to create a draft GitHub Release with notes (no tag/publish).
 
 ## Safety (never)
 

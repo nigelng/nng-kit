@@ -62,7 +62,7 @@ if [ -n "${RELAY_ROOT:-}" ]; then
   root="$RELAY_ROOT"
   backend="${RELAY_BACKEND:-dropbox}"
   case "$backend" in
-    dropbox) relay_status="on" ;;
+    dropbox | gdrive) relay_status="on" ;;
     onedrive) relay_status="not-implemented" ;;
     *) relay_status="unknown-backend" ;;
   esac
@@ -81,7 +81,7 @@ printf 'backend=%s status=%s root=%s\n' \
   "${backend:-none}" "$relay_status" "${root:-unset}"
 ```
 
-Without the Dropbox MCP `create_file` tool, follow storage.md § Without the Dropbox MCP.
+Backend `gdrive`: follow storage.md § Google Drive for every remote call. Backend `dropbox` without the MCP `create_file` tool: follow storage.md § Without the Dropbox MCP.
 
 Say the matching line once, then follow it for the rest of the skill. Remote calls are allowed only when `status` is `on` or `deprecated-alias`.
 
@@ -238,7 +238,7 @@ Offer this only when `status` is `on` or `deprecated-alias`. Otherwise do not as
 Ask (single-select):
 
 - **Here** — repo file only; no remote twin
-- **Chat** — also mirror for claude.ai pickup
+- **Chat** — also mirror for claude.ai pickup (not offered on `gdrive`: the chat skill reads Dropbox only)
 - **Anywhere** — also mirror for any surface
 
 If not **Here**, `create_if_absent` the twin at:
@@ -249,7 +249,7 @@ Look up that operation's call and its conflict signal in storage.md for `$backen
 
 A conflict signal on the twin means the path already existed: stop and report; do not overwrite; do not set `mirror`. The repo file already written stays as-is. `move` and `delete` are not a correctness signal.
 
-When the mapped `create_if_absent` call is unavailable but the Dropbox MCP `create_file` tool is available, storage.md allows a `dbxcli` write of that pending file only — `dbxcli` writes apply only when the Dropbox MCP `create_file` tool is available. When `create_file` itself is absent (no Dropbox MCP), refuse the mirror step with `remote claim needs Claude Code (Dropbox MCP)`; the handoff stays repo-only. Discover the subcommand with `dbxcli … --help --output=json`, then pass `--output=json`. A `dbxcli` write is not a conflict signal — do not overwrite; if you cannot show the path was absent, stop and report. This skill does not create `locks/*.lock`.
+Backend `dropbox` only (for `gdrive`, storage.md § Google Drive): when the mapped `create_if_absent` call is unavailable but the Dropbox MCP `create_file` tool is available, storage.md allows a `dbxcli` write of that pending file only — `dbxcli` writes apply only when the Dropbox MCP `create_file` tool is available. When `create_file` itself is absent (no Dropbox MCP), refuse the mirror step with `remote claim needs Claude Code (Dropbox MCP)`; the handoff stays repo-only. Discover the subcommand with `dbxcli … --help --output=json`, then pass `--output=json`. A `dbxcli` write is not a conflict signal — do not overwrite; if you cannot show the path was absent, stop and report. This skill does not create `locks/*.lock`.
 
 If `pending/`, `archive/`, or `locks/` under `<root>` are missing, `create_folder` after a brief confirm. An already-exists result from `create_folder` is ordinary, not a claim. Folder creation may use the storage.md `dbxcli` fallback (only when the Dropbox MCP `create_file` tool is available). Seed `<root>/README.md` only if the user agrees, and only with `create_if_absent` (not `dbxcli`) — do not invent a space list. A conflict on that seed means the README is already there; leave it and continue. It is not a failed twin. If `create_if_absent` is unavailable, skip the seed.
 
