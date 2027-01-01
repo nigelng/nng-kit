@@ -2735,6 +2735,45 @@ for bad in '{"selected":["S1"],"skipped":[]}' '{"selected":[],"skipped":["S1"]}'
   fi
 done
 
+# --- YAML null handoff_run & unclosed frontmatter ---
+cat >"$work/null-handoff.md" <<'EOF'
+---
+created_at: "2026-01-01T00:00:00Z"
+handoff_run: null
+---
+
+# Plan
+EOF
+run_cmd "$BASH" "$SCRIPT" stamp "$work/null-handoff.md" --now 2026-04-01T00:00:00Z
+assert_rc "stamp null-handoff exits 0" 0
+run_cmd "$BASH" "$SCRIPT" lock "$work/null-handoff.md"
+assert_rc "lock with handoff_run: null exits 0" 0
+if [[ "$LAST_OUT" == "ok" ]]; then
+  pass "lock treats handoff_run: null as empty"
+else
+  fail "lock treats handoff_run: null as empty"
+fi
+run_cmd "$BASH" "$SCRIPT" handoff "$work/null-handoff.md" run-1
+assert_rc "handoff succeeds when handoff_run was null" 0
+
+cat >"$work/unclosed-fm.md" <<'EOF'
+---
+created_at: "2026-01-01T00:00:00Z"
+# missing closing fence
+EOF
+cp "$work/unclosed-fm.md" "$work/unclosed-fm.before"
+run_cmd "$BASH" "$SCRIPT" stamp "$work/unclosed-fm.md" --now 2026-04-01T00:00:00Z
+if [[ "$LAST_RC" -ne 0 ]]; then
+  pass "stamp refuses unclosed frontmatter"
+else
+  fail "stamp refuses unclosed frontmatter"
+fi
+if cmp -s "$work/unclosed-fm.before" "$work/unclosed-fm.md"; then
+  pass "unclosed frontmatter leaves plan file untouched"
+else
+  fail "unclosed frontmatter leaves plan file untouched"
+fi
+
 printf 'PASS/FAIL summary: %s failed\n' "$fails"
 if [[ "$fails" -ne 0 ]]; then
   exit 1

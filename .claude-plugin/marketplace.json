@@ -11,19 +11,19 @@
       "name": "lifecycle",
       "source": "./plugins/lifecycle",
       "description": "Idea-to-shipped skill chain: conduct, brainstorm, make-plan, critique, execute-plan, commit, retro, create-pr, address-review, draft-release, tag-release",
-      "version": "0.34.1"
+      "version": "0.34.2"
     },
     {
       "name": "exec-observe",
       "source": "./plugins/exec-observe",
       "description": "Live status for /exec runs of Grok Build, Antigravity (agy) and Devin fleet plans, in a pane and status line, never in model context",
-      "version": "0.8.0"
+      "version": "0.8.1"
     },
     {
       "name": "delegate",
       "source": "./plugins/delegate",
       "description": "Delegate fleet plan implementation to headless Grok Build CLI, Google Antigravity CLI, or Devin CLI while Claude Code gates, reviews, and drives the verdict loop: /delegate:execute-via-grok, /delegate:execute-via-agy, /delegate:execute-via-devin; /delegate:review runs the final whole-branch review through the plan's Review runner",
-      "version": "0.24.9"
+      "version": "0.24.10"
     },
     {
       "name": "relay",

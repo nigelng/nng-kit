@@ -1227,6 +1227,26 @@ run_cmd env NNG_KIT_TIERS="$work/tiers-disabled.json" bash "$SCRIPT" verdict "$d
 assert_rc "verdict stays open when devin disabled" 0
 assert_jq "verdict ok when devin disabled" '.ok == true and .verdict == "PASS"'
 
+# --- file replaced by directory during review ---
+dir_swap_repo="$work/dir-swap"
+new_repo "$dir_swap_repo"
+printf 'original\n' >"$dir_swap_repo/target.txt"
+commit_paths "$dir_swap_repo" add-target target.txt
+run_cmd bash "$SCRIPT" snapshot "$dir_swap_repo" grok-50
+assert_rc "dir-swap snapshot exits 0" 0
+rm -f "$dir_swap_repo/target.txt"
+mkdir -p "$dir_swap_repo/target.txt"
+printf 'nested\n' >"$dir_swap_repo/target.txt/child.txt"
+run_cmd bash "$SCRIPT" check "$dir_swap_repo" grok-50
+assert_rc "dir-swap check exits 0" 0
+assert_jq "dir-swap check reports dirty and reverted target.txt" \
+  '.clean == false and (.reverted | index("target.txt") != null)'
+if [[ -f "$dir_swap_repo/target.txt" && ! -d "$dir_swap_repo/target.txt" && "$(cat "$dir_swap_repo/target.txt")" == "original" ]]; then
+  pass "dir-swap restores original file after removing directory"
+else
+  fail "dir-swap restores original file after removing directory"
+fi
+
 printf 'PASS/FAIL summary: %s failed\n' "$fails"
 if [[ "$fails" -ne 0 ]]; then
   exit 1

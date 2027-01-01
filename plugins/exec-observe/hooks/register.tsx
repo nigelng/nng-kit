@@ -10,7 +10,7 @@ import {
   cappedText,
   changedFileKey,
   cleanErrTail,
-  completeLines,
+  completeLinesBatch,
   emptyRun,
   endTimeOf,
   EXIT_MAX_BYTES,
@@ -99,8 +99,6 @@ type Watch = {
   isAnimating: boolean
 }
 
-const linesBytes = (lines: string[]): number => utf8Bytes(lines.map(line => `${line}\n`).join(''))
-
 async function listRunCandidates($: EngineInterface, tmp: string): Promise<RunFileEntry[]> {
   if (!(await $.fs.exists(tmp))) return []
   const entries = await $.fs.list(tmp)
@@ -136,12 +134,16 @@ async function readNewLines(
     ['tail', '-c', `+${w.offset + 1}`, '--', file],
     { cwd: w.cwd, timeoutMs: READ_TIMEOUT_MS },
   )
-  const { lines, bytes } = completeLines(stdout)
-  const take = lines.slice(0, MAX_LINES_PER_TICK)
+  const { lines: take, bytes } = completeLinesBatch(stdout, MAX_LINES_PER_TICK)
   let next = run
   for (const line of take) next = applyLine(next, line)
-  const consumed = take.length < lines.length ? linesBytes(take) : Math.min(bytes, MAX_READ_BYTES)
-  w.offset += consumed
+  if (bytes > 0) {
+    w.offset += bytes
+  } else if (isStdoutTruncated) {
+    // Single line exceeded tail's stdout buffer with no newline: skip past
+    // the truncated bytes instead of re-reading the same prefix every tick.
+    w.offset += Math.max(utf8Bytes(stdout), MAX_READ_BYTES)
+  }
   if (take.length > 0 || isStdoutTruncated) {
     next = { ...next, lastGrowthAt: grewAt }
   }

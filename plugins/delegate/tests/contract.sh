@@ -389,7 +389,7 @@ assert_contains() {
 }
 
 assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").session_id' 'verdict predicate: grok init.session_id'
-assert_contains "$VERDICT" "jq -c '{type,subtype,is_error}'" 'verdict predicate: grok result shape'
+assert_contains "$VERDICT" 'select(.type=="result") | {type,subtype,is_error}' 'verdict predicate: grok result shape'
 assert_contains "$VERDICT" 'select(.type=="system" and .subtype=="init").model // empty' 'verdict predicate: grok init.model'
 assert_contains "$VERDICT" 'no init.session_id' 'verdict predicate: grok reason no init.session_id'
 assert_contains "$VERDICT" 'result $result' 'verdict predicate: grok result reason'

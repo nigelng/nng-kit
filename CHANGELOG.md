@@ -6,6 +6,21 @@ for plugin users. This file is public: keep private names and paths out.
 
 ## 2027-01-01
 
+- exec-observe 0.8.1: `readNewLines` now advances its byte offset accurately
+  across blank lines (including CRLF) via `completeLinesBatch`, and skips past
+  oversized truncated single lines instead of re-tailing the same prefix forever.
+- delegate 0.24.10, lifecycle 0.34.2: `delegate-review-launch.sh` removes newly
+  created files/directories before restoring overwritten tracked paths, fixing
+  recovery when a file is replaced by a directory. `delegate-usage.sh` and
+  `delegate-verdict.sh` select the last matching Grok `result` record before
+  taking the tail rather than assuming it is the final line. `plan-status.sh`
+  fixes Bash `local` scoping (`SC2318`), normalizes YAML `null`/`~` in
+  `frontmatter_top_key`, fails cleanly on unclosed frontmatter, and cleans up
+  temporary key specs on exit. `git-preflight.sh` matches exact TOML section
+  headers, cleans up fingerprint temps on exit, and hashes symlink targets via
+  `readlink` instead of dereferencing. `worktree.sh` rejects symlinked plan
+  files; `lessons.sh` uses `readlink` instead of parsing `ls -l`;
+  `vendor-skills.sh` cleans up failed fetch temp directories.
 - relay 0.7.1: `session-start.sh` refuses symlinked handoff files and symlinked
   `docs/relay` or `docs/handoffs` directories so an untrusted repo cannot
   inject local files into session context. `relay_iso_to_epoch` passes `TZ=UTC`

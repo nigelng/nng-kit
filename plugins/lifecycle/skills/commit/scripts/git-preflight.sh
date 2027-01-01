@@ -38,7 +38,7 @@ default_branch() {
 
 toml_version() {
   awk -v sect="$2" '
-    index($0, "[" sect "]") == 1 { insec = 1; next }
+    $0 ~ ("^\\[" sect "\\]([[:space:]]*(#.*)?)?$") { insec = 1; next }
     /^\[/ { insec = 0 }
     insec && /^version[[:space:]]*=/ {
       sub(/^[^=]*=[[:space:]]*/, "")
@@ -229,17 +229,22 @@ path_excluded() {
 cmd_fingerprint() {
   local tmp head
   tmp=$(mktemp "${TMPDIR:-/tmp}/git-preflight.XXXXXX")
+  trap 'rm -f "${tmp:-}"' EXIT
   {
     printf 'diff\n'
     git diff HEAD -- . ':(exclude)docs/plans' ':(exclude)docs/brainstorms' ':(exclude).claude/tmp'
     printf 'untracked\n'
     while IFS= read -r -d '' f; do
       [[ -n "$f" ]] || continue
-      # Skip directories (a nested repo is listed as dir/) and other non-files.
-      [[ -f "$f" ]] || continue
       if path_excluded "$f"; then
         continue
       fi
+      if [[ -L "$f" ]]; then
+        printf 'symlink %s -> %s\n' "$f" "$(readlink "$f" 2>/dev/null || true)"
+        continue
+      fi
+      # Skip directories (a nested repo is listed as dir/) and other non-files.
+      [[ -f "$f" ]] || continue
       printf 'file %s\n' "$f"
       cat "$f"
       printf '\n'
@@ -247,6 +252,8 @@ cmd_fingerprint() {
   } >"$tmp"
   kv fingerprint "$(sha256_stdin <"$tmp")"
   rm -f "$tmp"
+  tmp=""
+  trap - EXIT
   head=$(git rev-parse HEAD)
   kv head "$head"
 }

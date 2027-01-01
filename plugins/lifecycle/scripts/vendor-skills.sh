@@ -106,9 +106,14 @@ fetch_tag() {
   local dest url
   dest=$(mktemp -d "${TMPDIR:-/tmp}/nng-kit-tag.XXXXXX")
   url="https://codeload.github.com/$REPO/tar.gz/refs/tags/$tag"
-  curl -fsSL "$url" | tar xz -C "$dest" --strip-components=1 2>/dev/null ||
+  if ! { curl -fsSL "$url" | tar xz -C "$dest" --strip-components=1 2>/dev/null; }; then
+    rm -rf "$dest"
     die "cannot fetch tag $tag from github.com/$REPO (does it exist?)"
-  [[ -d "$dest/$PLUGIN_PATH" ]] || die "tag $tag has no $PLUGIN_PATH"
+  fi
+  if [[ ! -d "$dest/$PLUGIN_PATH" ]]; then
+    rm -rf "$dest"
+    die "tag $tag has no $PLUGIN_PATH"
+  fi
   printf '%s\n' "$dest"
 }
 

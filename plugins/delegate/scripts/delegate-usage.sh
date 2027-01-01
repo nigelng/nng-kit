@@ -71,13 +71,13 @@ launch_json() {
   local backend=$1 file=$2 out
   case "$backend" in
     grok)
-      out=$(tail -n 1 "$file" 2>/dev/null | jq -c "
+      out=$(jq -c "
         $num_def
         select(.type == \"result\") |
         (if (.usage | type) == \"object\" then .usage else {} end) as \$u |
         {tokens_in: (\$u.inputTokens | num),
          tokens_cached: (\$u.cacheReadTokens | num),
-         tokens_out: (\$u.outputTokens | num)}" 2>/dev/null) || out=""
+         tokens_out: (\$u.outputTokens | num)}" "$file" 2>/dev/null | tail -n 1) || out=""
       ;;
     agy)
       out=$(jq -c "

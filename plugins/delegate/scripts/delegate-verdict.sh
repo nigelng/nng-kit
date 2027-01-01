@@ -143,7 +143,7 @@ case "$backend" in
       if [[ "$exit_code" != 0 ]]; then
         REASONS+=("exit $exit_code")
       else
-        result=$(tail -1 "$ndjson" | jq -c '{type,subtype,is_error}' 2>/dev/null || true)
+        result=$(jq -c 'select(.type=="result") | {type,subtype,is_error}' "$ndjson" 2>/dev/null | tail -n 1 || true)
         if [[ "$result" != '{"type":"result","subtype":"success","is_error":false}' ]]; then
           REASONS+=("result $result")
         fi

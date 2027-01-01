@@ -208,6 +208,27 @@ cmd_check() {
     esac
   done < <(git diff -z --no-renames --name-status "$SNAP_WORK" "$now_work")
 
+  # Remove newly added paths before restoring reverted ones: if a reviewer
+  # replaced a tracked file `foo` with a directory `foo/bar`, checkout-index
+  # fails while `foo/bar` still exists.
+  if [[ ${#removed[@]} -gt 0 ]]; then
+    for path in "${removed[@]}"; do
+      case "$path" in
+        "" | /* | .. | ../* | */.. | */../*) continue ;;
+      esac
+      if [[ -d "$path" && ! -L "$path" ]]; then
+        rm -rf -- "$path"
+      else
+        rm -f -- "$path"
+      fi
+      # Prune empty parent directories left behind when a file became a dir.
+      pdir=$(dirname -- "$path")
+      while [[ -n "$pdir" && "$pdir" != "." && "$pdir" != "/" ]]; do
+        rmdir -- "$pdir" 2>/dev/null || break
+        pdir=$(dirname -- "$pdir")
+      done
+    done
+  fi
   if [[ ${#reverted[@]} -gt 0 ]]; then
     tmp=$(mktemp)
     rm -f "$tmp"
@@ -216,11 +237,6 @@ cmd_check() {
     GIT_INDEX_FILE="$tmp" git checkout-index -f -- "${reverted[@]}"
     rm -f "$tmp"
     TMP_INDEX=""
-  fi
-  if [[ ${#removed[@]} -gt 0 ]]; then
-    for path in "${removed[@]}"; do
-      rm -f -- "$path"
-    done
   fi
 
   index_restored=0

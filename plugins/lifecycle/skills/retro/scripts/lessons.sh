@@ -63,7 +63,7 @@ plans_match() {
     */../*) return 0 ;;
   esac
   case "/$s/" in
-    */docs/plans/* | */docs/plans/./) return 0 ;;
+    */docs/plans/*) return 0 ;;
   esac
   return 1
 }
@@ -103,7 +103,7 @@ plans_path() {
   plans_lit "$file" "$root" && return 0
   p=$file
   while [[ -L "$p" && $i -lt 20 ]]; do
-    t=$(ls -l -- "$p" 2>/dev/null | sed 's/.* -> //')
+    t=$(readlink "$p" 2>/dev/null || true)
     [[ -n "$t" ]] || break
     case "$t" in
       /*) p=$t ;;

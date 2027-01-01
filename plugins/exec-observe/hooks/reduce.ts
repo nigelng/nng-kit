@@ -110,6 +110,31 @@ export function completeLines(chunk: string): { lines: string[]; bytes: number }
   }
 }
 
+// Like completeLines, but takes at most `maxLines` non-blank complete lines and
+// returns the exact UTF-8 byte length consumed (including any interleaved blank
+// lines) so callers advance offsets cleanly without re-reading or landing mid-line.
+export function completeLinesBatch(
+  chunk: string,
+  maxLines: number,
+): { lines: string[]; bytes: number } {
+  const lines: string[] = []
+  let pos = 0
+  let bytes = 0
+  while (pos < chunk.length) {
+    const nl = chunk.indexOf('\n', pos)
+    if (nl < 0) break
+    const raw = chunk.slice(pos, nl + 1)
+    const trimmed = raw.trim()
+    if (trimmed !== '') {
+      if (lines.length >= maxLines) break
+      lines.push(trimmed)
+    }
+    bytes += utf8Bytes(raw)
+    pos = nl + 1
+  }
+  return { lines, bytes }
+}
+
 // C0/C1 controls, plus the invisible format characters that can reorder or
 // hide text: zero-width marks, bidi embeddings and isolates, line and
 // paragraph separators, and the BOM.

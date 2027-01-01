@@ -154,7 +154,7 @@ resolve_plan_rel() {
     docs/plans/*) ;;
     *) refuse "plan must be under docs/plans/: $rel" ;;
   esac
-  [[ -f "$abs" ]] || refuse "plan file does not exist: $rel"
+  [[ -f "$abs" && ! -L "$abs" ]] || refuse "plan file does not exist or is a symlink: $rel"
   printf '%s' "$rel"
 }
 

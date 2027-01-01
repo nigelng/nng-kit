@@ -178,7 +178,8 @@ clean_text() {
 }
 
 has_nested_braces() {
-  local s=$1 n=${#s} i c depth=0
+  local s=$1
+  local n=${#s} i c depth=0
   for ((i = 0; i < n; i++)); do
     c=${s:i:1}
     if [[ "$c" == '{' ]]; then
@@ -493,8 +494,12 @@ frontmatter_top_key() {
     fm == 1 && /^---[[:space:]]*$/ { exit }
     fm == 1 && index($0, key ":") == 1 {
       sub("^" key ":[[:space:]]*", "")
+      quoted = /^["'\'']/
       gsub(/^["'\'']|["'\'']$/, "")
       gsub(/[[:space:]]/, "")
+      if (!quoted && ($0 == "null" || $0 == "Null" || $0 == "NULL" || $0 == "~")) {
+        exit
+      }
       print
       exit
     }
@@ -550,7 +555,7 @@ parse_done() {
     fi
     id=${CELLS[$id_col]}
     st=${CELLS[$st_col]}
-    if [[ "$st" == done && -n "$id" ]]; then
+    if [[ "$st" == "done" && -n "$id" ]]; then
       DONE_SET+="${id}"$'\n'
     fi
   done < "$file"
@@ -1231,11 +1236,16 @@ cmd_rows() {
 
 MODEL_RE='^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,63}$'
 OUT_TMP=""
+SPEC_TMP=""
 
 remove_out_tmp() {
   if [[ -n "${OUT_TMP:-}" ]]; then
     rm -f "$OUT_TMP"
     OUT_TMP=""
+  fi
+  if [[ -n "${SPEC_TMP:-}" ]]; then
+    rm -f "$SPEC_TMP"
+    SPEC_TMP=""
   fi
 }
 trap remove_out_tmp EXIT
@@ -1760,7 +1770,7 @@ selected_any_done() {
   fi
   for s in "${SEL_IDS[@]}"; do
     idx=$(row_index "$s") || continue
-    if [[ ${NEW_ST[$idx]} == done ]]; then
+    if [[ ${NEW_ST[$idx]} == "done" ]]; then
       return 0
     fi
   done
@@ -1773,7 +1783,7 @@ apply_start_rows() {
     id=${MAP_IDS[$i]}
     oldst=${NEW_ST[$i]}
     if id_in_sel "$id"; then
-      if [[ "$reexecute" -eq 0 && "$oldst" == done ]]; then
+      if [[ "$reexecute" -eq 0 && "$oldst" == "done" ]]; then
         continue
       fi
       NEW_ST[$i]=pending
@@ -1781,7 +1791,7 @@ apply_start_rows() {
       continue
     fi
     if note=$(skip_note_for "$id"); then
-      if [[ "$oldst" == done ]]; then
+      if [[ "$oldst" == "done" ]]; then
         continue
       fi
       NEW_ST[$i]=skipped
@@ -1796,7 +1806,7 @@ apply_done_ids() {
     return
   fi
   for id in "$@"; do
-    set_row_status "$id" done 0
+    set_row_status "$id" "done" 0
   done
 }
 
@@ -1821,7 +1831,7 @@ mark_selected_done() {
       *$'\n'"$s"$'\n'*) continue ;;
     esac
     if [[ ${NEW_ST[$idx]} != skipped ]]; then
-      set_row_status "$s" done 0
+      set_row_status "$s" "done" 0
     fi
   done
 }
@@ -1836,7 +1846,7 @@ mark_selected_failed_unless_done() {
     case $'\n'"$BLOCKED_IDS"$'\n' in
       *$'\n'"$s"$'\n'*) continue ;;
     esac
-    if [[ ${NEW_ST[$idx]} != done && ${NEW_ST[$idx]} != skipped ]]; then
+    if [[ ${NEW_ST[$idx]} != "done" && ${NEW_ST[$idx]} != skipped ]]; then
       NEW_ST[$idx]=failed
     fi
   done
@@ -2219,7 +2229,7 @@ cmd_batch() {
   fi
   for ((i = 0; i < ${#skip_ids[@]}; i++)); do
     idx=$(row_index "${skip_ids[$i]}")
-    if [[ ${NEW_ST[$idx]} == done ]]; then
+    if [[ ${NEW_ST[$idx]} == "done" ]]; then
       continue
     fi
     NEW_ST[$idx]=skipped
@@ -2230,7 +2240,7 @@ cmd_batch() {
   status=$(execution_status_of "$plan")
   case "$status" in
     in-progress | partial | failed | aborted | completed) ;;
-    *) status=in-progress ;;
+    *) status="in-progress" ;;
   esac
   started=$(started_or_now "$now")
   local completed=""
@@ -2564,7 +2574,7 @@ cmd_review() {
       exit 3
     fi
     if [[ "$outcome" == pass ]]; then
-      NEW_ST[$idx]=done
+      NEW_ST[$idx]="done"
     else
       NEW_ST[$idx]=failed
     fi
@@ -2594,15 +2604,15 @@ cmd_review() {
 upsert_top_keys() {
   local plan=$1
   shift
-  local tmp spec
-  tmp=$(mktemp "$(dirname "$plan")/.plan-status.XXXXXX")
-  spec=$(mktemp "${TMPDIR:-/tmp}/plan-status-keys.XXXXXX")
+  remove_out_tmp
+  OUT_TMP=$(mktemp "$(dirname "$plan")/.plan-status.XXXXXX")
+  SPEC_TMP=$(mktemp "${TMPDIR:-/tmp}/plan-status-keys.XXXXXX")
   while [[ $# -ge 2 ]]; do
-    printf '%s\t%s\n' "$1" "$2" >>"$spec"
+    printf '%s\t%s\n' "$1" "$2" >>"$SPEC_TMP"
     shift 2
   done
   awk -F '\t' '
-    BEGIN { n = 0 }
+    BEGIN { n = 0; fm = 0 }
     NR == FNR { key[n] = $1; val[n] = $2; n++; next }
     FNR == 1 && $0 !~ /^---[[:space:]]*$/ {
       print "---"
@@ -2638,10 +2648,18 @@ upsert_top_keys() {
       next
     }
     { print }
-  ' "$spec" "$plan" >"$tmp"
-  rm -f "$spec"
-  apply_source_mode "$plan" "$tmp"
-  mv "$tmp" "$plan"
+    END {
+      if (fm == 1) {
+        print "plan-status.sh: unclosed frontmatter" > "/dev/stderr"
+        exit 1
+      }
+    }
+  ' "$SPEC_TMP" "$plan" >"$OUT_TMP"
+  rm -f "$SPEC_TMP"
+  SPEC_TMP=""
+  apply_source_mode "$plan" "$OUT_TMP"
+  mv "$OUT_TMP" "$plan"
+  OUT_TMP=""
 }
 
 delete_top_key() {

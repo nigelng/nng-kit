@@ -17,6 +17,7 @@ import {
   changedFileKey,
   classifyAgyTool,
   completeLines,
+  completeLinesBatch,
   doingLabel,
   durationMsOf,
   emptyRun,
@@ -150,6 +151,16 @@ test('a partial trailing line waits for the next read', async () => {
   expect(lines).toEqual(['{"a":1}', '{"b":2}'])
   expect(bytes).toBe(16)
   expect(utf8Bytes('é…😀\n')).toBe(2 + 3 + 4 + 1)
+})
+
+test('completeLinesBatch accounts for blank lines when capping lines per tick', async () => {
+  const chunk = '\n  \n{"a":1}\n\n{"b":2}\n{"c":3}\n'
+  const first = completeLinesBatch(chunk, 2)
+  expect(first.lines).toEqual(['{"a":1}', '{"b":2}'])
+  expect(first.bytes).toBe(utf8Bytes('\n  \n{"a":1}\n\n{"b":2}\n'))
+  const rest = completeLinesBatch(chunk.slice(first.bytes), 2)
+  expect(rest.lines).toEqual(['{"c":3}'])
+  expect(rest.bytes).toBe(utf8Bytes('{"c":3}\n'))
 })
 
 test('consecutive reads fold into N× read', async () => {
