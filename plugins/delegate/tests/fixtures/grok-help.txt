@@ -126,7 +126,7 @@ Commands:
   plugin         Manage plugins and marketplace sources
   sessions       List, search, or restore sessions
   setup          Fetch and install managed configuration
-  team           List the teams of the account this CLI signs in to
+  team           List the account's teams, or switch the team Grok runs as
   trace          Export or upload session trace data
   update         Check for updates or install a specific version
   usage          Print your plan's usage limit, or a session's persisted token and cost usage
