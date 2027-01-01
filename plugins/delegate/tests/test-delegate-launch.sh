@@ -57,7 +57,7 @@ no_files() {
 
 # --- argv: each backend × brief / fix+resume / fix fresh / interactive ---
 
-cursor_deny=$'--deny\nBash(git push*)\n--deny\nBash(git commit*)\n--deny\nRead(~/.ssh/**)\n--deny\nRead(~/.aws/**)\n--deny\nRead(~/.config/gh/**)'
+cursor_deny=$'--deny\nBash(git push*)\n--deny\nBash(git commit*)\n--deny\nBash(gh pr merge*)\n--deny\nRead(~/.ssh/**)\n--deny\nRead(~/.aws/**)\n--deny\nRead(~/.config/gh/**)'
 cursor_base=$'grok\n-p\n--sandbox\nenabled\n'"$cursor_deny"$'\n--trust\n--cwd\n'"$repo"$'\n--output-format\nstream-json\n--include-partial-messages\n--model\ngrok-4.7-high'
 
 run_print bash "$SCRIPT" --print grok "$repo" 3 grok-4.7-high brief
@@ -703,6 +703,14 @@ if [[ "$LAST_RC" -eq 2 && -z "$LAST_OUT" && "$LAST_ERR" == *"REFUSE:"* ]] && no_
   pass "malformed tiers override exits 2 with REFUSE:"
 else
   fail "malformed tiers override exits 2 with REFUSE:"
+fi
+
+# Leading-dash model name is rejected (prevents option/flag confusion).
+run_cmd "$BASH" "$SCRIPT" --print grok "$repo" 1 --always-approve brief
+if [[ "$LAST_RC" -eq 2 && -z "$LAST_OUT" ]]; then
+  pass "leading-dash model rejected with exit 2"
+else
+  fail "leading-dash model rejected with exit 2"
 fi
 
 printf 'PASS/FAIL summary: %s failed\n' "$fails"

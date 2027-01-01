@@ -11,7 +11,7 @@
       "name": "lifecycle",
       "source": "./plugins/lifecycle",
       "description": "Idea-to-shipped skill chain: conduct, brainstorm, make-plan, critique, execute-plan, commit, retro, create-pr, address-review, draft-release, tag-release",
-      "version": "0.34.0"
+      "version": "0.34.1"
     },
     {
       "name": "exec-observe",
@@ -23,13 +23,13 @@
       "name": "delegate",
       "source": "./plugins/delegate",
       "description": "Delegate fleet plan implementation to headless Grok Build CLI, Google Antigravity CLI, or Devin CLI while Claude Code gates, reviews, and drives the verdict loop: /delegate:execute-via-grok, /delegate:execute-via-agy, /delegate:execute-via-devin; /delegate:review runs the final whole-branch review through the plan's Review runner",
-      "version": "0.24.8"
+      "version": "0.24.9"
     },
     {
       "name": "relay",
       "source": "./plugins/relay",
       "description": "Cross-surface handoff: save session intent in a git repo or a remote root, pick it up on any Claude surface",
-      "version": "0.7.0"
+      "version": "0.7.1"
     },
     {
       "name": "next-steps",

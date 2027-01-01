@@ -43,18 +43,28 @@ relay_get_body() {
 }
 
 # ISO-8601 timestamp → Unix seconds. Prints 0 on empty / unparseable input.
-# Tries GNU date, then BSD date forms.
+# Tries GNU date, then BSD date forms (with TZ=UTC for Z and normalized
+# numeric offsets for %z, which rejects RFC 3339 colons on BSD).
 # Usage: relay_iso_to_epoch <iso>
 relay_iso_to_epoch() {
-  local ts="$1"
+  local ts="$1" norm
   [[ "$ts" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} ]] || {
     printf '0'
     return 0
   }
-  date -d "$ts" +%s 2>/dev/null \
-    || date -j -f "%Y-%m-%dT%H:%M:%S%z" "$ts" +%s 2>/dev/null \
-    || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$ts" +%s 2>/dev/null \
-    || printf '0'
+  if date -d "$ts" +%s 2>/dev/null; then
+    return 0
+  fi
+  if [[ "$ts" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+    TZ=UTC date -j -f "%Y-%m-%dT%H:%M:%SZ" "$ts" +%s 2>/dev/null || printf '0'
+    return 0
+  fi
+  if [[ "$ts" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}):([0-9]{2})$ ]]; then
+    norm="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+    date -j -f "%Y-%m-%dT%H:%M:%S%z" "$norm" +%s 2>/dev/null || printf '0'
+    return 0
+  fi
+  date -j -f "%Y-%m-%dT%H:%M:%S%z" "$ts" +%s 2>/dev/null || printf '0'
   return 0
 }
 

@@ -462,25 +462,51 @@ canonicalise_path() {
   printf '%s\n' "$p"
 }
 
-# Returns 0 if $OVERRIDE is inside any candidate git root (or canonicalisation
-# or git repo detection fails), 1 if outside all git roots or not inside a git repo.
+# Returns 0 if $OVERRIDE is inside any candidate git root (either CWD's repo
+# or any git repository containing the canonical override path itself), or when
+# canonicalisation / git repo detection fails; 1 if outside all git roots.
 is_override_in_repo() {
-  local canon common git_out git_rc toplevel super wt line r rcanon
+  local canon common git_out git_rc toplevel super wt line r rcanon ov_dir ov_out ov_rc
   command -v git >/dev/null 2>&1 || return 1
+
+  # First check CWD's git state (fails closed on non-"not a git repository" errors).
   git_rc=0
   git_out=$(LC_ALL=C git rev-parse --path-format=absolute --git-common-dir 2>&1) || git_rc=$?
+  common=""
   if [[ "$git_rc" -ne 0 ]]; then
     case "$(printf '%s' "$git_out" | LC_ALL=C tr '[:upper:]' '[:lower:]')" in
-      *"not a git repository"*) return 1 ;;
+      *"not a git repository"*) ;;
       *) return 0 ;;
     esac
+  else
+    [[ -n "$git_out" ]] || return 0
+    common=$git_out
   fi
-  [[ -n "$git_out" ]] || return 0
-  common=$git_out
 
   if ! canon=$(canonicalise_path "$OVERRIDE"); then
     return 0
   fi
+
+  # Also check if $OVERRIDE's own canonical directory lies inside ANY git repo
+  # (independent of CWD or inherited GIT_* env vars).
+  ov_dir=$(dirname -- "$canon")
+  if [[ -d "$ov_dir" ]]; then
+    ov_rc=0
+    ov_out=$(
+      unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_CEILING_DIRECTORIES
+      cd -P -- "$ov_dir" 2>/dev/null || exit 2
+      LC_ALL=C git rev-parse --path-format=absolute --git-common-dir 2>&1
+    ) || ov_rc=$?
+    if [[ "$ov_rc" -eq 0 ]]; then
+      return 0
+    fi
+    case "$(printf '%s' "$ov_out" | LC_ALL=C tr '[:upper:]' '[:lower:]')" in
+      *"not a git repository"*) ;;
+      *) return 0 ;;
+    esac
+  fi
+
+  [[ -n "$common" ]] || return 1
 
   local roots=()
   if toplevel=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -n "$toplevel" ]]; then
@@ -489,11 +515,9 @@ is_override_in_repo() {
   if super=$(git rev-parse --show-superproject-working-tree 2>/dev/null) && [[ -n "$super" ]]; then
     roots+=("$super")
   fi
-  if [[ -n "$common" ]]; then
-    roots+=("$common")
-    if [[ "$(basename -- "$common")" == ".git" ]]; then
-      roots+=("$(dirname -- "$common")")
-    fi
+  roots+=("$common")
+  if [[ "$(basename -- "$common")" == ".git" ]]; then
+    roots+=("$(dirname -- "$common")")
   fi
   while IFS= read -r line; do
     case "$line" in

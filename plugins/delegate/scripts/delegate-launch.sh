@@ -93,7 +93,7 @@ if [[ ! "$n" =~ ^[0-9]+$ ]]; then
   usage
   exit 2
 fi
-if [[ ! "$model" =~ ^[A-Za-z0-9._-]+$ ]]; then
+if [[ ! "$model" =~ ^[A-Za-z0-9._-]+$ || "$model" == -* ]]; then
   usage
   exit 2
 fi
@@ -185,6 +185,7 @@ prompt_for() {
 CURSOR_DENY=(
   --deny 'Bash(git push*)'
   --deny 'Bash(git commit*)'
+  --deny 'Bash(gh pr merge*)'
   --deny 'Read(~/.ssh/**)'
   --deny 'Read(~/.aws/**)'
   --deny 'Read(~/.config/gh/**)'

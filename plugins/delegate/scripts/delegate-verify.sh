@@ -49,13 +49,37 @@ if [[ "$phys" != "$git_phys" ]]; then
   exit 2
 fi
 
-if [[ ! -f "$commands_file" ]]; then
+if [[ ! -f "$commands_file" || -L "$commands_file" ]]; then
   usage
   exit 2
 fi
 
+# Resolve commands_file logically; if the path enters repo-root, refuse any
+# symlinked component under it (e.g. a sandboxed agent planting .claude/tmp -> ...).
+case "$commands_file" in
+  /*) cmd_abs=$commands_file ;;
+  *) cmd_abs="$PWD/$commands_file" ;;
+esac
+check_rel=""
+case "$cmd_abs" in
+  "$phys/"*) check_rel=${cmd_abs#"$phys/"} ;;
+  "$root/"*) check_rel=${cmd_abs#"$root/"} ;;
+esac
+if [[ -n "$check_rel" ]]; then
+  cur="$phys"
+  IFS='/' read -r -a parts <<<"$check_rel"
+  for p in "${parts[@]}"; do
+    [[ -n "$p" && "$p" != "." ]] || continue
+    cur="$cur/$p"
+    if [[ -L "$cur" ]]; then
+      usage
+      exit 2
+    fi
+  done
+fi
+
 verify_timeout=${DELEGATE_VERIFY_TIMEOUT:-900}
-if [[ ! "$verify_timeout" =~ ^[0-9]+$ ]]; then
+if [[ ! "$verify_timeout" =~ ^[0-9]+$ || $((10#$verify_timeout)) -le 0 ]]; then
   usage
   exit 2
 fi
@@ -76,6 +100,7 @@ snap_after="$work/porcelain-after"
 
 cd "$phys"
 git status --porcelain >"$snap_before"
+head_before=$(git rev-parse HEAD 2>/dev/null || true)
 
 n_commands=0
 failed=0
@@ -105,9 +130,15 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 done <"$commands_file"
 
 git status --porcelain >"$snap_after"
+head_after=$(git rev-parse HEAD 2>/dev/null || true)
 
-if ! cmp -s "$snap_before" "$snap_after"; then
-  diff -u "$snap_before" "$snap_after" 2>/dev/null | tail -n +3 | sed 's/^/  /' || true
+if ! cmp -s "$snap_before" "$snap_after" || [[ "$head_before" != "$head_after" ]]; then
+  if ! cmp -s "$snap_before" "$snap_after"; then
+    diff -u "$snap_before" "$snap_after" 2>/dev/null | tail -n +3 | sed 's/^/  /' || true
+  fi
+  if [[ "$head_before" != "$head_after" ]]; then
+    printf '  HEAD moved: %s -> %s\n' "${head_before:-none}" "${head_after:-none}"
+  fi
   printf 'FAIL (tree changed)\n'
   exit 3
 fi

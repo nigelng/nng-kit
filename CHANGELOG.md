@@ -4,6 +4,21 @@ Notable changes to the nng-kit plugins, newest first. Each sync commit on
 nigelng/nng-kit quotes the lines added here since the previous sync, so write
 for plugin users. This file is public: keep private names and paths out.
 
+## 2027-01-01
+
+- relay 0.7.1: `session-start.sh` refuses symlinked handoff files and symlinked
+  `docs/relay` or `docs/handoffs` directories so an untrusted repo cannot
+  inject local files into session context. `relay_iso_to_epoch` passes `TZ=UTC`
+  for `Z` timestamps and strips colons from numeric offsets on BSD `date`
+  (macOS), fixing snooze and age shifts.
+- delegate 0.24.9, lifecycle 0.34.1: `delegate-verify.sh` refuses symlinked
+  commands files (and symlinked ancestor dirs inside the repo), rejects
+  `DELEGATE_VERIFY_TIMEOUT=0`, and checks whether `HEAD` moved during
+  verification. `delegate-launch.sh` rejects leading-dash model names and adds
+  `Bash(gh pr merge*)` to the Grok deny list. `tiers.sh` `is_override_in_repo`
+  now checks whether the override file's own directory sits inside any git repo,
+  not only the caller's working directory.
+
 ## 2026-12-25
 
 - lifecycle 0.34.0 (**breaking**): the four `gh-` skills lose their prefix:

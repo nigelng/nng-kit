@@ -181,6 +181,28 @@ mkdir -p "$work/not-a-repo"
 run_cmd bash "$SCRIPT" "$work/not-a-repo" "$cmds/ok.txt"
 assert_rc "non-git root rc 2" 2
 
+# --- symlink commands_file / symlinked .claude/tmp / zero timeout / HEAD move ---
+ln -s "$cmds/ok.txt" "$cmds/sym.txt"
+run_cmd bash "$SCRIPT" "$repo" "$cmds/sym.txt"
+assert_rc "symlink commands file rc 2" 2
+
+mkdir -p "$work/evil-tmp" "$repo/.claude"
+printf 'true\n' >"$work/evil-tmp/v.txt"
+ln -s "$work/evil-tmp" "$repo/.claude/tmp"
+run_cmd bash "$SCRIPT" "$repo" "$repo/.claude/tmp/v.txt"
+assert_rc "symlinked .claude/tmp commands dir rc 2" 2
+rm -rf "$repo/.claude"
+
+run_cmd env DELEGATE_VERIFY_TIMEOUT=0 bash "$SCRIPT" "$repo" "$cmds/ok.txt"
+assert_rc "DELEGATE_VERIFY_TIMEOUT=0 rc 2" 2
+
+cat >"$cmds/commit.txt" <<'EOF'
+git -c user.name=t -c user.email=t@e.com commit --allow-empty -q -m verify-side-effect
+EOF
+run_cmd bash "$SCRIPT" "$repo" "$cmds/commit.txt"
+assert_rc "HEAD move during verify rc 3" 3
+assert_last_line "HEAD move final line" 'FAIL (tree changed)'
+
 echo "failures: $fails"
 if [[ "$fails" -ne 0 ]]; then
   exit 1

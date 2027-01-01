@@ -74,17 +74,29 @@ if [[ -z "$slug" ]]; then
   exit 0
 fi
 
+# True when file $1 is a regular non-symlink file whose canonical parent dir
+# equals canonical "$CWD/$2" (rejects symlinked files and symlinked docs/ dirs).
+is_safe_handoff_file() {
+  local file="$1" rel_dir="$2"
+  [[ -f "$file" && ! -L "$file" ]] || return 1
+  [[ ! -L "$CWD/docs" && ! -L "$CWD/$rel_dir" ]] || return 1
+  local cwd_phys dir_phys
+  cwd_phys="$(cd -P -- "$CWD" 2>/dev/null && pwd -P)" || return 1
+  dir_phys="$(cd -P -- "$(dirname -- "$file")" 2>/dev/null && pwd -P)" || return 1
+  [[ "$dir_phys" == "$cwd_phys/$rel_dir" ]]
+}
+
 # New path wins. Legacy is read-only fallback (no writes, no network).
 new_file="$CWD/docs/relay/${slug}.md"
 legacy_file="$CWD/docs/handoffs/${slug}.md"
 path_note=""
-if [[ -f "$new_file" ]]; then
+if is_safe_handoff_file "$new_file" "docs/relay"; then
   HANDOFF_FILE="$new_file"
   rel_path="docs/relay/${slug}.md"
-  if [[ -f "$legacy_file" ]]; then
+  if is_safe_handoff_file "$legacy_file" "docs/handoffs"; then
     path_note="Duplicate: docs/handoffs/${slug}.md also exists; using docs/relay/${slug}.md."
   fi
-elif [[ -f "$legacy_file" ]]; then
+elif is_safe_handoff_file "$legacy_file" "docs/handoffs"; then
   HANDOFF_FILE="$legacy_file"
   rel_path="docs/handoffs/${slug}.md"
   path_note="legacy path; pickup offers migration"

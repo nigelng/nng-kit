@@ -526,3 +526,32 @@ numbered_body() { # <count>
     [ "$(body_count)" -eq 20 ]
   done
 }
+
+@test "symlinked handoff file is ignored (does not leak target)" {
+  branch="$(git -C "$FIXTURE" branch --show-current)"
+  secret="${BATS_TEST_TMPDIR}/secret.txt"
+  printf 'TOP-SECRET-VALUE\n' >"$secret"
+  mkdir -p "${FIXTURE}/docs/relay"
+  ln -s "$secret" "${FIXTURE}/docs/relay/${branch}.md"
+  run run_hook
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "symlinked docs/relay directory is ignored (does not leak target)" {
+  branch="$(git -C "$FIXTURE" branch --show-current)"
+  outside="${BATS_TEST_TMPDIR}/outside-relay"
+  mkdir -p "$outside" "${FIXTURE}/docs"
+  printf -- '---\nid: evil\ntitle: Evil\n---\nOUTSIDE-SECRET\n' >"${outside}/${branch}.md"
+  ln -s "$outside" "${FIXTURE}/docs/relay"
+  run run_hook
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "relay_iso_to_epoch parses UTC Z and colon offsets identically across timezones" {
+  local lib="${BATS_TEST_DIRNAME}/../scripts/relay-lib.sh"
+  run env TZ=Asia/Bangkok bash -c "source '$lib'; printf '%s %s' \"\$(relay_iso_to_epoch '2026-01-15T12:00:00Z')\" \"\$(relay_iso_to_epoch '2026-01-15T19:00:00+07:00')\""
+  [ "$status" -eq 0 ]
+  [ "$output" = "1768478400 1768478400" ]
+}
